@@ -431,7 +431,8 @@ def role_portal_view(request, role_slug="student"):
     else:
         elig = None
 
-    details = _build_portal_snapshot_details(role_slug, meta, scheme, monitored_sources)
+    active_source = _resolve_active_source(request, monitored_sources)
+    details = _build_portal_snapshot_details(role_slug, meta, scheme, monitored_sources, selected_source=active_source)
     alerts = CitizenAlert.objects.order_by("-created_at")[:5]
 
     for src in monitored_sources:
@@ -513,9 +514,9 @@ def _evaluate_portal_eligibility(slug: str, meta: dict, user_data: dict):
 
 
 # --- Portal eligibility & snapshot helper ---
-def _build_portal_snapshot_details(role_slug: str, meta: dict, scheme, monitored_sources):
+def _build_portal_snapshot_details(role_slug: str, meta: dict, scheme, monitored_sources, selected_source=None):
     info = _get_default_portal_info(role_slug) if "_get_default_portal_info" in globals() else {}
-    primary_src = active_source if 'active_source' in locals() else (monitored_sources[0] if monitored_sources else None)
+    primary_src = selected_source or (monitored_sources[0] if monitored_sources else None)
 
     url = (
         (primary_src.url if primary_src and getattr(primary_src, "url", None) else "")
