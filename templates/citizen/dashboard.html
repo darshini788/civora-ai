@@ -211,7 +211,7 @@
       <h5 class="card-title mb-1">&#128204; Website-Specific Eligibility, Requirements &amp; Procedure</h5>
       {% if monitored_sources %}
       <p class="text-muted small mb-3">
-        Extracted from the scanned content of {{ active_source.name|default:monitored_sources.0.name }}.
+        Extracted from the scanned content of {% if active_source %}{{ active_source.name }} ({{ active_source.url }}){% elif monitored_sources %}{{ monitored_sources.0.name }}{% endif %}.
       </p>
       {% endif %}
 

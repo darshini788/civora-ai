@@ -444,6 +444,7 @@ def role_portal_view(request, role_slug="student"):
         "elig": elig,
         "alerts": alerts,
         "monitored_sources": monitored_sources,
+        "active_source": active_source,
         **details,
     }
     return render(request, "citizen/dashboard.html", context)
