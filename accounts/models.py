@@ -13,9 +13,15 @@ class CitizenProfile(models.Model):
     full_name = models.CharField(max_length=150, blank=True)
     phone = models.CharField(max_length=20, blank=True)
     address = models.TextField(blank=True)
-    annual_income = models.PositiveIntegerField(null=True, blank=True)
+    role = models.CharField(max_length=80, default="Student", blank=True)
+    family_income = models.PositiveIntegerField(null=True, blank=True)
+    education = models.CharField(max_length=120, blank=True)
     category = models.CharField(max_length=80, blank=True)
     photo = models.ImageField(upload_to="profile_photos/", blank=True, null=True)
+
+    @property
+    def annual_income(self):
+        return self.family_income
 
     def __str__(self):
         return self.full_name or self.user.username
