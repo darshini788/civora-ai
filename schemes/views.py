@@ -147,6 +147,89 @@ def resolve_direct_application_url(raw_url: str, fallback_slug: str = "general")
     return url
 
 
+def _clean_diff_snippet(raw_text: str, max_len: int = 220) -> str:
+    if not raw_text:
+        return ""
+    text = str(raw_text)
+    # Remove unified diff headers like @@ -810,2 +810,2041 @@ and raw ---/+++ markers
+    text = re.sub(r"@@[^@]+@@", " ", text)
+    text = re.sub(r"(?m)^(?:---|\+\+\+).*$", " ", text)
+    # Convert URL query-style pluses when dense, otherwise normalize whitespace
+    if text.count(" +") >= 4:
+        text = text.replace(" +", " ").replace("+", " ")
+    text = re.sub(r"\s+", " ", text).strip(" ;,-")
+    if len(text) > max_len:
+        text = text[: max_len - 1].rstrip() + "…"
+    return text
+
+
+def _build_portal_change_notices(monitored_sources):
+    from government_sources.models import DemoGovNotice
+
+    notices = []
+    demo_notice = DemoGovNotice.objects.order_by("-updated_at").first()
+
+    for source in monitored_sources:
+        snaps = list(source.snapshots.filter(is_published=True).order_by("-captured_at")[:2])
+        if not snaps:
+            continue
+        latest = snaps[0]
+        previous = snaps[1] if len(snaps) > 1 else None
+
+        has_change = bool(
+            previous is not None
+            or (latest.change_classification and latest.change_classification.lower() != "baseline captured")
+            or latest.diff_summary
+        )
+        if not has_change:
+            continue
+
+        prev_text = _clean_diff_snippet(previous.extracted_text if previous else "")
+        curr_text = _clean_diff_snippet(latest.extracted_text)
+
+        # If diff_summary has explicit - / + lines, extract clean previous and changed lines
+        if latest.diff_summary:
+            minus_lines = [
+                line.lstrip("-").strip()
+                for line in latest.diff_summary.splitlines()
+                if line.lstrip().startswith("-") and not line.lstrip().startswith("---")
+            ]
+            plus_lines = [
+                line.lstrip("+").strip()
+                for line in latest.diff_summary.splitlines()
+                if line.lstrip().startswith("+") and not line.lstrip().startswith("+++")
+            ]
+            if minus_lines:
+                prev_text = _clean_diff_snippet(" | ".join(minus_lines))
+            if plus_lines:
+                curr_text = _clean_diff_snippet(" | ".join(plus_lines))
+
+        explanation = _clean_diff_snippet(latest.ai_explanation, max_len=240)
+        if "gemini api error" in explanation.lower() or "fallback synthesis used" in explanation.lower():
+            explanation = re.sub(r"\s*\(?Fallback synthesis used[^)]*\)?", "", explanation, flags=re.I).strip()
+
+        demo_summary = ""
+        if demo_notice and source.target_group.lower() == "student":
+            demo_summary = (
+                f"{demo_notice.scheme_title}: Income Limit ₹{demo_notice.income_limit:,}, "
+                f"Required Docs {demo_notice.required_documents}, Last Date {demo_notice.deadline_text}"
+            )
+
+        notices.append(
+            {
+                "source_name": source.name,
+                "source_url": source.url,
+                "classification": latest.change_classification or "Updated",
+                "explanation": explanation or f"Official details for {source.name} were updated.",
+                "previous_value": prev_text or "Baseline snapshot prior to latest scan",
+                "changed_value": curr_text or demo_summary or "Latest indexed portal content",
+                "demo_summary": demo_summary,
+                "captured_at": latest.captured_at,
+            }
+        )
+    return notices
+
+
 def role_portal_view(request, role_slug="student"):
     meta = PORTAL_META.get(role_slug, PORTAL_META["student"])
     Scheme.objects.filter(title="PM YASASVI Post-Matric Scholarship").delete()
