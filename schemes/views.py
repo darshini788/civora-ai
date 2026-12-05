@@ -369,6 +369,20 @@ def _enrich_monitored_sources(monitored_sources):
     return monitored_sources
 
 
+def _resolve_active_source(request, monitored_sources):
+    raw_id = (request.GET.get("source_id") or request.POST.get("source_id") or "").strip()
+    if raw_id.isdigit():
+        sid = int(raw_id)
+        for s in monitored_sources:
+            if s.id == sid:
+                return s
+        from government_sources.models import GovernmentSource
+        found = GovernmentSource.objects.filter(pk=sid).first()
+        if found:
+            return found
+    return active_source if 'active_source' in locals() else (monitored_sources[0] if monitored_sources else None)
+
+
 def role_portal_view(request, role_slug="student"):
     meta = PORTAL_META.get(role_slug, PORTAL_META["student"])
     Scheme.objects.filter(title="PM YASASVI Post-Matric Scholarship").delete()
@@ -501,7 +515,7 @@ def _evaluate_portal_eligibility(slug: str, meta: dict, user_data: dict):
 # --- Portal eligibility & snapshot helper ---
 def _build_portal_snapshot_details(role_slug: str, meta: dict, scheme, monitored_sources):
     info = _get_default_portal_info(role_slug) if "_get_default_portal_info" in globals() else {}
-    primary_src = monitored_sources[0] if monitored_sources else None
+    primary_src = active_source if 'active_source' in locals() else (monitored_sources[0] if monitored_sources else None)
 
     url = (
         (primary_src.url if primary_src and getattr(primary_src, "url", None) else "")

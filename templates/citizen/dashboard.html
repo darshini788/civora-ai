@@ -76,6 +76,9 @@
                 <a href="/requests/?source_id={{ src.id }}&amp;source={{ src.name|urlencode }}" class="btn btn-sm btn-outline-secondary">Generate Request Letter</a>
                 <a href="{{ src.direct_apply_url|default:src.url }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary">Visit Official Site &#8599;</a>
                 <a href="{{ src.direct_apply_url|default:src.url }}" target="_blank" rel="noopener" class="btn btn-sm btn-success">Apply on {{ src.name }} &#8599;</a>
+                <a href="?source_id={{ src.id }}#website-specific-info" class="btn btn-sm {% if active_source and active_source.id == src.id %}btn-warning text-dark fw-semibold{% else %}btn-outline-dark{% endif %}">
+                  {% if active_source and active_source.id == src.id %}Viewing Info{% else %}Inspect Website{% endif %}
+                </a>
                 <button type="button" class="btn btn-sm btn-dark" data-bs-toggle="collapse" data-bs-target="#source-details-{{ src.id }}" aria-expanded="false" aria-controls="source-details-{{ src.id }}">
                   Details &amp; Changes
                 </button>
@@ -204,10 +207,11 @@
 
   <div class="card shadow-sm mt-2">
     <div class="card-body">
+      <div id="website-specific-info"></div>
       <h5 class="card-title mb-1">&#128204; Website-Specific Eligibility, Requirements &amp; Procedure</h5>
       {% if monitored_sources %}
       <p class="text-muted small mb-3">
-        Extracted from the scanned content of {{ monitored_sources.0.name }}.
+        Extracted from the scanned content of {{ active_source.name|default:monitored_sources.0.name }}.
       </p>
       {% endif %}
 
