@@ -147,14 +147,12 @@ def resolve_direct_application_url(raw_url: str, fallback_slug: str = "general")
     return url
 
 
-def _clean_diff_snippet(raw_text: str, max_len: int = 220) -> str:
+def _clean_diff_snippet(raw_text: str, max_len: int = 240) -> str:
     if not raw_text:
         return ""
     text = str(raw_text)
-    # Remove unified diff headers like @@ -810,2 +810,2041 @@ and raw ---/+++ markers
     text = re.sub(r"@@[^@]+@@", " ", text)
     text = re.sub(r"(?m)^(?:---|\+\+\+).*$", " ", text)
-    # Convert URL query-style pluses when dense, otherwise normalize whitespace
     if text.count(" +") >= 4:
         text = text.replace(" +", " ").replace("+", " ")
     text = re.sub(r"\s+", " ", text).strip(" ;,-")
@@ -163,10 +161,47 @@ def _clean_diff_snippet(raw_text: str, max_len: int = 220) -> str:
     return text
 
 
-def _build_portal_change_notices(monitored_sources):
-    from government_sources.models import DemoGovNotice
+def _extract_prev_changed_from_snapshot(latest, previous=None):
+    prev_val = _clean_diff_snippet(previous.extracted_text, max_len=220) if previous else "Prior baseline content"
+    curr_val = _clean_diff_snippet(latest.extracted_text, max_len=220) if latest else ""
+
+    diff_raw = (latest.diff_summary or "").strip() if latest else ""
+    if diff_raw:
+        minus_lines = [
+            re.sub(r"^[-\s]+", "", ln).strip()
+            for ln in diff_raw.splitlines()
+            if re.match(r"^-(?!-)", ln.strip())
+        ]
+        plus_lines = [
+            re.sub(r"^[+\s]+", "", ln).strip()
+            for ln in diff_raw.splitlines()
+            if re.match(r"^\+(?!\+)", ln.strip())
+        ]
+        if minus_lines:
+            prev_val = _clean_diff_snippet(" | ".join(minus_lines), max_len=220)
+        if plus_lines:
+            curr_val = _clean_diff_snippet(" | ".join(plus_lines), max_len=220)
+
+        if not minus_lines and not plus_lines:
+            # Handle custom diff strings like "Old: ... | New: ..." or "Previous: ... -> Changed: ..."
+            m_prev = re.search(r"(?:previous|old|before|from)\s*[:=\-]\s*(.+?)(?=\s*(?:\||->|=>|changed|new|after|to)\s*[:=\-]|$)", diff_raw, re.I)
+            m_curr = re.search(r"(?:changed|new|after|to|current)\s*[:=\-]\s*(.+)$", diff_raw, re.I)
+            if m_prev:
+                prev_val = _clean_diff_snippet(m_prev.group(1), max_len=220)
+            if m_curr:
+                curr_val = _clean_diff_snippet(m_curr.group(1), max_len=220)
+            if not m_prev and not m_curr:
+                curr_val = _clean_diff_snippet(diff_raw, max_len=220)
+
+    return prev_val, curr_val
+
+
+def _build_portal_change_notices(monitored_sources, role_target_group=""):
+    from government_sources.models import DemoGovNotice, WebsiteSnapshot
+    from notifications.models import CitizenAlert
 
     notices = []
+    seen_keys = set()
     demo_notice = DemoGovNotice.objects.order_by("-updated_at").first()
 
     for source in monitored_sources:
@@ -176,44 +211,34 @@ def _build_portal_change_notices(monitored_sources):
         latest = snaps[0]
         previous = snaps[1] if len(snaps) > 1 else None
 
-        has_change = bool(
-            previous is not None
-            or (latest.change_classification and latest.change_classification.lower() != "baseline captured")
-            or latest.diff_summary
+        cls_lower = (latest.change_classification or "").strip().lower()
+        is_changed = bool(
+            (previous is not None and (
+                previous.content_hash != latest.content_hash
+                or previous.extracted_text != latest.extracted_text
+                or bool(latest.diff_summary)
+            ))
+            or (cls_lower and cls_lower not in {"baseline captured", "no change", "unchanged"})
+            or bool(latest.diff_summary)
         )
-        if not has_change:
+        if not is_changed:
             continue
 
-        prev_text = _clean_diff_snippet(previous.extracted_text if previous else "")
-        curr_text = _clean_diff_snippet(latest.extracted_text)
-
-        # If diff_summary has explicit - / + lines, extract clean previous and changed lines
-        if latest.diff_summary:
-            minus_lines = [
-                line.lstrip("-").strip()
-                for line in latest.diff_summary.splitlines()
-                if line.lstrip().startswith("-") and not line.lstrip().startswith("---")
-            ]
-            plus_lines = [
-                line.lstrip("+").strip()
-                for line in latest.diff_summary.splitlines()
-                if line.lstrip().startswith("+") and not line.lstrip().startswith("+++")
-            ]
-            if minus_lines:
-                prev_text = _clean_diff_snippet(" | ".join(minus_lines))
-            if plus_lines:
-                curr_text = _clean_diff_snippet(" | ".join(plus_lines))
-
-        explanation = _clean_diff_snippet(latest.ai_explanation, max_len=240)
-        if "gemini api error" in explanation.lower() or "fallback synthesis used" in explanation.lower():
-            explanation = re.sub(r"\s*\(?Fallback synthesis used[^)]*\)?", "", explanation, flags=re.I).strip()
+        prev_val, curr_val = _extract_prev_changed_from_snapshot(latest, previous)
+        explanation = _clean_diff_snippet(latest.ai_explanation or latest.change_classification, max_len=240)
+        explanation = re.sub(r"\s*\(?Fallback synthesis used[^)]*\)?", "", explanation, flags=re.I).strip()
 
         demo_summary = ""
-        if demo_notice and source.target_group.lower() == "student":
+        if demo_notice and (source.target_group or "").lower() in {"student", (role_target_group or "").lower()}:
             demo_summary = (
                 f"{demo_notice.scheme_title}: Income Limit ₹{demo_notice.income_limit:,}, "
                 f"Required Docs {demo_notice.required_documents}, Last Date {demo_notice.deadline_text}"
             )
+
+        key = (source.name.lower(), latest.id)
+        if key in seen_keys:
+            continue
+        seen_keys.add(key)
 
         notices.append(
             {
@@ -221,13 +246,75 @@ def _build_portal_change_notices(monitored_sources):
                 "source_url": source.url,
                 "classification": latest.change_classification or "Updated",
                 "explanation": explanation or f"Official details for {source.name} were updated.",
-                "previous_value": prev_text or "Baseline snapshot prior to latest scan",
-                "changed_value": curr_text or demo_summary or "Latest indexed portal content",
+                "previous_value": prev_val,
+                "changed_value": curr_val,
                 "demo_summary": demo_summary,
                 "captured_at": latest.captured_at,
             }
         )
-    return notices
+
+    # Also surface recent changed snapshots across sources if target_group varied slightly
+    recent_snaps = (
+        WebsiteSnapshot.objects.select_related("source")
+        .filter(is_published=True)
+        .exclude(change_classification__iexact="Baseline Captured")
+        .exclude(change_classification__iexact="No Change")
+        .order_by("-captured_at")[:6]
+    )
+    for snap in recent_snaps:
+        src_obj = snap.source
+        if not src_obj:
+            continue
+        tg = (src_obj.target_group or "").lower()
+        rtg = (role_target_group or "").lower()
+        if rtg and tg and rtg not in tg and tg not in rtg and tg not in {"all", "general", "citizen"}:
+            continue
+        key = (src_obj.name.lower(), snap.id)
+        if key in seen_keys:
+            continue
+        seen_keys.add(key)
+
+        older = (
+            WebsiteSnapshot.objects.filter(source=src_obj, is_published=True, captured_at__lt=snap.captured_at)
+            .order_by("-captured_at")
+            .first()
+        )
+        prev_val, curr_val = _extract_prev_changed_from_snapshot(snap, older)
+        explanation = _clean_diff_snippet(snap.ai_explanation or snap.change_classification, max_len=240)
+        explanation = re.sub(r"\s*\(?Fallback synthesis used[^)]*\)?", "", explanation, flags=re.I).strip()
+
+        notices.append(
+            {
+                "source_name": src_obj.name,
+                "source_url": src_obj.url,
+                "classification": snap.change_classification or "Updated",
+                "explanation": explanation or f"Change detected on {src_obj.name}.",
+                "previous_value": prev_val,
+                "changed_value": curr_val,
+                "demo_summary": "",
+                "captured_at": snap.captured_at,
+            }
+        )
+
+    # Include recent CitizenAlerts if no snapshot diff was formatted yet
+    if not notices:
+        alerts = CitizenAlert.objects.order_by("-created_at")[:3]
+        for al in alerts:
+            notices.append(
+                {
+                    "source_name": al.title,
+                    "source_url": al.source_url or "#",
+                    "classification": "Scan Alert",
+                    "explanation": _clean_diff_snippet(al.message, max_len=240),
+                    "previous_value": "Earlier portal state before re-scan",
+                    "changed_value": _clean_diff_snippet(al.message, max_len=220),
+                    "demo_summary": "",
+                    "captured_at": al.created_at,
+                }
+            )
+
+    notices.sort(key=lambda x: x["captured_at"], reverse=True)
+    return notices[:6]
 
 
 def _enrich_monitored_sources(monitored_sources):
@@ -244,24 +331,7 @@ def _enrich_monitored_sources(monitored_sources):
         history_items = []
         for idx, snap in enumerate(snaps):
             prev_snap = snaps[idx + 1] if idx + 1 < len(snaps) else None
-            prev_val = _clean_diff_snippet(prev_snap.extracted_text, max_len=200) if prev_snap else "Initial baseline snapshot"
-            curr_val = _clean_diff_snippet(snap.extracted_text, max_len=200)
-            if snap.diff_summary:
-                minus_lines = [
-                    ln.lstrip("-").strip()
-                    for ln in snap.diff_summary.splitlines()
-                    if ln.lstrip().startswith("-") and not ln.lstrip().startswith("---")
-                ]
-                plus_lines = [
-                    ln.lstrip("+").strip()
-                    for ln in snap.diff_summary.splitlines()
-                    if ln.lstrip().startswith("+") and not ln.lstrip().startswith("+++")
-                ]
-                if minus_lines:
-                    prev_val = _clean_diff_snippet(" | ".join(minus_lines), max_len=200)
-                if plus_lines:
-                    curr_val = _clean_diff_snippet(" | ".join(plus_lines), max_len=200)
-
+            prev_val, curr_val = _extract_prev_changed_from_snapshot(snap, prev_snap)
             summary = _clean_diff_snippet(snap.ai_explanation or snap.change_classification or "Snapshot recorded", max_len=220)
             summary = re.sub(r"\s*\(?Fallback synthesis used[^)]*\)?", "", summary, flags=re.I).strip()
 
@@ -291,7 +361,11 @@ def _enrich_monitored_sources(monitored_sources):
             )
 
         s.change_history = history_items
-        s.change_count = sum(1 for h in history_items if (h["classification"] or "").lower() != "baseline captured")
+        s.change_count = sum(
+            1
+            for h in history_items
+            if (h["classification"] or "").strip().lower() not in {"baseline captured", "no change", "unchanged"}
+        )
     return monitored_sources
 
 
