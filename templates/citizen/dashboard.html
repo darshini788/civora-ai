@@ -11,24 +11,12 @@
     <div class="d-flex flex-wrap gap-2">
       <a href="/assistant/" class="btn btn-sm btn-primary">Ask AI Assistant</a>
       <a href="/requests/" class="btn btn-sm btn-outline-secondary">Generate Request Letter</a>
-      {% with direct_apply_url=apply_url|default:"https://scholarships.gov.in/ApplicationForm/" target_label=apply_target_name|default:meta.title|default:"Official Portal" %}
-      <a href="{{ direct_apply_url }}" target="_blank" rel="noopener" class="btn btn-sm btn-success">Apply Application ({{ target_label }}) &#8599;</a>
-      {% endwith %}
       {% if default_info.url and default_info.url != "#" %}
       <a href="{{ default_info.url }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary">Visit Official Site &#8599;</a>
       {% endif %}
     </div>
   </div>
 
-  <div class="alert alert-light border d-flex flex-wrap justify-content-between align-items-center gap-2 py-2 px-3 mb-3 small">
-    {% with direct_apply_url=apply_url|default:"https://scholarships.gov.in/ApplicationForm/" target_label=apply_target_name|default:meta.title|default:"Official Portal" %}
-    <div>
-      <strong>{{ target_label }} — Direct Application Path:</strong>
-      <code>{{ direct_apply_url }}</code>
-    </div>
-    <a href="{{ direct_apply_url }}" target="_blank" rel="noopener" class="btn btn-sm btn-success">Open {{ target_label }} Application &#8599;</a>
-    {% endwith %}
-  </div>
   <div class="row g-4">
     <div class="col-lg-7">
       {% if monitored_sources %}
