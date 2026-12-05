@@ -3,12 +3,30 @@ from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.shortcuts import redirect, render
-from .models import CitizenProfile
+from .models import CitizenProfile, CitizenVaultPhoto
+from .photo_extractor import extract_profile_data_from_files, fill_missing_fields_from_extracted
+
+PROFILE_AUTO_FIELDS = [
+    "full_name",
+    "email",
+    "phone",
+    "gender",
+    "dob",
+    "address",
+    "state",
+    "district",
+    "pincode",
+    "role",
+    "family_income",
+    "education",
+    "category",
+]
 
 
 def _save_profile_from_request(profile, request, fallback_username=""):
-    profile.full_name = (request.POST.get("full_name") or "").strip() or profile.full_name or fallback_username
-    profile.email = (request.POST.get("email") or "").strip() or profile.email
+    typed_name = (request.POST.get("full_name") or "").strip()
+    profile.full_name = typed_name
+    profile.email = (request.POST.get("email") or "").strip()
     profile.phone = (request.POST.get("phone") or "").strip()
     profile.gender = (request.POST.get("gender") or "").strip()
     profile.dob = (request.POST.get("dob") or "").strip()
@@ -25,16 +43,27 @@ def _save_profile_from_request(profile, request, fallback_username=""):
     profile.education = (request.POST.get("education") or "").strip()
     profile.category = (request.POST.get("category") or "").strip()
 
-    if request.FILES.get("photo"):
-        profile.photo = request.FILES["photo"]
-    if request.FILES.get("signature_photo"):
-        profile.signature_photo = request.FILES["signature_photo"]
-    if request.FILES.get("id_document_photo"):
-        profile.id_document_photo = request.FILES["id_document_photo"]
-    if request.FILES.get("fingerprint_scan"):
-        profile.fingerprint_scan = request.FILES["fingerprint_scan"]
+    all_files = []
+    for key in ("photo", "signature_photo", "id_document_photo", "fingerprint_scan"):
+        f = request.FILES.get(key)
+        if f:
+            setattr(profile, key, f)
+            all_files.append(f)
+
+    extra_files = request.FILES.getlist("extra_photos")
+    for ef in extra_files:
+        CitizenVaultPhoto.objects.create(profile=profile, file=ef, label=ef.name)
+        all_files.append(ef)
+
+    # Inspect uploaded photos and auto-fill any fields that were left blank
+    extracted = extract_profile_data_from_files(all_files)
+    filled_fields = fill_missing_fields_from_extracted(profile, extracted, PROFILE_AUTO_FIELDS)
+
+    if not profile.full_name:
+        profile.full_name = fallback_username
 
     profile.save()
+    return filled_fields
 
 
 def login_view(request):
@@ -65,7 +94,14 @@ def register_view(request):
 
         user = User.objects.create_user(username=username, email=email, password=password)
         profile, _ = CitizenProfile.objects.get_or_create(user=user)
-        _save_profile_from_request(profile, request, fallback_username=username)
+        filled_fields = _save_profile_from_request(profile, request, fallback_username=username)
+
+        if profile.email and not user.email:
+            user.email = profile.email
+            user.save(update_fields=["email"])
+
+        if filled_fields:
+            messages.info(request, f"Auto-filled from uploaded photos: {', '.join(filled_fields)}.")
 
         login(request, user)
         return redirect("/")
@@ -77,11 +113,17 @@ def register_view(request):
 def profile_view(request):
     profile, _ = CitizenProfile.objects.get_or_create(user=request.user)
     if request.method == "POST":
-        _save_profile_from_request(profile, request, fallback_username=request.user.username)
+        filled_fields = _save_profile_from_request(profile, request, fallback_username=request.user.username)
         if profile.email and request.user.email != profile.email:
             request.user.email = profile.email
             request.user.save(update_fields=["email"])
-        messages.success(request, "Citizen profile and document/photo vault updated.")
+        if filled_fields:
+            messages.success(
+                request,
+                f"Profile & vault updated. Auto-filled missing fields from photos: {', '.join(filled_fields)}.",
+            )
+        else:
+            messages.success(request, "Citizen profile and document/photo vault updated.")
         return redirect("profile")
     return render(request, "citizen/profile.html", {"profile": profile})
 

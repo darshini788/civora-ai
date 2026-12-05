@@ -5,7 +5,7 @@
   <title>Register Citizen Account</title>
   <style>
     body { font-family: system-ui, -apple-system, sans-serif; background: #f4f6f9; margin: 0; padding: 32px; }
-    .card { max-width: 760px; margin: 0 auto; background: #fff; border-radius: 10px; padding: 28px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); }
+    .card { max-width: 780px; margin: 0 auto; background: #fff; border-radius: 10px; padding: 28px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); }
     h2 { margin-top: 0; margin-bottom: 8px; }
     .sub { color: #555; font-size: 13px; margin-bottom: 20px; }
     .section { margin-top: 18px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #0d6efd; border-bottom: 1px solid #eef2f6; padding-bottom: 6px; margin-bottom: 12px; }
@@ -16,12 +16,13 @@
     textarea { min-height: 70px; resize: vertical; }
     button { width: 100%; margin-top: 22px; padding: 12px; background: #0d6efd; color: #fff; border: none; border-radius: 6px; font-size: 15px; font-weight: 600; cursor: pointer; }
     .msg { background: #fdecea; color: #b71c1c; padding: 10px 12px; border-radius: 6px; margin-bottom: 14px; }
+    .hint { font-size: 12px; color: #666; margin-top: 4px; }
   </style>
 </head>
 <body>
   <div class="card">
     <h2>Register Citizen Account</h2>
-    <p class="sub">Save your citizen details, photos, documents, and fingerprint scan once—applications will auto-fill from this profile.</p>
+    <p class="sub">Upload as many photos/documents as you want—any fields you leave blank will be automatically extracted from your photos and saved to your vault.</p>
 
     {% if messages %}
       {% for message in messages %}
@@ -43,8 +44,8 @@
           <input id="password" type="password" name="password" required>
         </div>
         <div>
-          <label for="full_name">Full Name</label>
-          <input id="full_name" type="text" name="full_name" placeholder="e.g. Darshini R" required>
+          <label for="full_name">Full Name (Optional if in photo)</label>
+          <input id="full_name" type="text" name="full_name" placeholder="e.g. Darshini R">
         </div>
         <div>
           <label for="email">Email Address</label>
@@ -78,15 +79,15 @@
       <div class="grid">
         <div>
           <label for="family_income">Family Income (₹)</label>
-          <input id="family_income" type="number" name="family_income" value="230000">
+          <input id="family_income" type="number" name="family_income" placeholder="Leave blank to auto-fill from photo">
         </div>
         <div>
           <label for="education">Education</label>
-          <input id="education" type="text" name="education" value="Undergraduate">
+          <input id="education" type="text" name="education" placeholder="e.g. Undergraduate">
         </div>
         <div>
           <label for="category">Category</label>
-          <input id="category" type="text" name="category" value="OBC">
+          <input id="category" type="text" name="category" placeholder="e.g. OBC / General / SC / ST">
         </div>
         <div>
           <label for="state">State</label>
@@ -102,11 +103,11 @@
         </div>
         <div class="full">
           <label for="address">Full Address</label>
-          <textarea id="address" name="address" placeholder="House / Street / Locality"></textarea>
+          <textarea id="address" name="address" placeholder="House / Street / Locality (leave blank to auto-fill from ID/address photo)"></textarea>
         </div>
       </div>
 
-      <div class="section">Reusable Photos, Documents &amp; Fingerprint Vault</div>
+      <div class="section">Photos, Documents, Fingerprint &amp; Unlimited Extra Photos</div>
       <div class="grid">
         <div>
           <label for="photo">Applicant Photo</label>
@@ -124,9 +125,14 @@
           <label for="fingerprint_scan">Fingerprint Scan / Image</label>
           <input id="fingerprint_scan" type="file" name="fingerprint_scan" accept="image/*">
         </div>
+        <div class="full">
+          <label for="extra_photos">Additional Photos / Certificates / IDs (Select Multiple)</label>
+          <input id="extra_photos" type="file" name="extra_photos" accept="image/*,.pdf" multiple>
+          <div class="hint">Select as many photos as you want—the app inspects them and auto-fills missing profile fields.</div>
+        </div>
       </div>
 
-      <button type="submit">Create Account &amp; Save Vault</button>
+      <button type="submit">Create Account &amp; Auto-Fill from Photos</button>
     </form>
   </div>
 </body>

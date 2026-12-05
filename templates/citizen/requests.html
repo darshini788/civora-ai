@@ -6,7 +6,7 @@
       <h1 class="h5 mb-2">Direct Application &amp; Auto-Vault Submission</h1>
       <p class="small text-muted">
         {% if profile %}
-          Auto-filled from your saved profile vault (<strong>{{ profile.full_name|default:request.user.username }}</strong>). Stored details, photos, documents, and fingerprint scan are fetched automatically—click <strong>Submit Application Now</strong> without re-entering anything.
+          Auto-filled from your saved profile vault (<strong>{{ profile.full_name|default:request.user.username }}</strong>). Upload extra photos anytime to auto-fill missing fields, or click <strong>Submit Application Now</strong> immediately.
         {% else %}
           Register or sign in to auto-fetch your profile details, photos, documents, and fingerprint scan automatically.
         {% endif %}
@@ -102,7 +102,7 @@
         </div>
 
         <div class="col-12 border-top pt-2 mt-1">
-          <div class="small fw-semibold mb-1">Auto-Fetched Vault Files (Override only if needed)</div>
+          <div class="small fw-semibold mb-1">Auto-Fetched Vault Files &amp; Extra Photos</div>
         </div>
 
         <div class="col-md-6">
@@ -135,6 +135,11 @@
             <div class="small text-success mb-1">✓ Saved in vault</div>
           {% endif %}
           <input type="file" name="fingerprint_scan" accept="image/*" class="form-control form-control-sm" />
+        </div>
+
+        <div class="col-12">
+          <label class="form-label small mb-1">Additional Photos / Certificates (Multiple Allowed)</label>
+          <input type="file" name="extra_photos" accept="image/*,.pdf" multiple class="form-control form-control-sm" />
         </div>
 
         <div class="col-12 mt-3 d-grid gap-2">

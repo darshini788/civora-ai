@@ -38,6 +38,20 @@ class CitizenProfile(models.Model):
         return self.full_name or self.user.username
 
 
+class CitizenVaultPhoto(models.Model):
+    profile = models.ForeignKey(
+        CitizenProfile,
+        on_delete=models.CASCADE,
+        related_name="vault_photos",
+    )
+    file = models.FileField(upload_to="profile_vault/extra/")
+    label = models.CharField(max_length=120, blank=True)
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.label or self.file.name
+
+
 @receiver(post_save, sender=settings.AUTH_USER_MODEL)
 def ensure_citizen_profile(sender, instance, created, **kwargs):
     if created:

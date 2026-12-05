@@ -2,9 +2,26 @@ import uuid
 from django.contrib import messages
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
-from accounts.models import CitizenProfile
+from accounts.models import CitizenProfile, CitizenVaultPhoto
+from accounts.photo_extractor import extract_profile_data_from_files, fill_missing_fields_from_extracted
 from .models import CitizenRequest
 from .request_generator import build_formal_request
+
+REQUEST_AUTO_FIELDS = [
+    "citizen_name",
+    "citizen_email",
+    "phone",
+    "gender",
+    "dob",
+    "address",
+    "state",
+    "district",
+    "pincode",
+    "role",
+    "family_income",
+    "education",
+    "category",
+]
 
 
 def _get_user_profile(user):
@@ -151,18 +168,53 @@ def requests_view(request):
             sig_src = _attach_or_fetch(obj, profile, request, "signature_photo", "signature_photo", "signature_photo")
             doc_src = _attach_or_fetch(obj, profile, request, "id_document_photo", "id_document_photo", "id_document_photo")
             fp_src = _attach_or_fetch(obj, profile, request, "fingerprint_scan", "fingerprint_scan", "fingerprint_scan")
+
+            extra_files = request.FILES.getlist("extra_photos")
+            uploaded_collection = [
+                f for f in (
+                    request.FILES.get("photo"),
+                    request.FILES.get("signature_photo"),
+                    request.FILES.get("id_document_photo"),
+                    request.FILES.get("fingerprint_scan"),
+                    *extra_files,
+                ) if f
+            ]
+
+            if profile and extra_files:
+                for ef in extra_files:
+                    CitizenVaultPhoto.objects.create(profile=profile, file=ef, label=ef.name)
+
+            # Inspect any newly uploaded photos/documents to fill missing fields on obj & profile
+            extracted = extract_profile_data_from_files(uploaded_collection)
+            if extracted:
+                mapped_extracted = dict(extracted)
+                if not mapped_extracted.get("citizen_name") and mapped_extracted.get("full_name"):
+                    mapped_extracted["citizen_name"] = mapped_extracted["full_name"]
+                if not mapped_extracted.get("citizen_email") and mapped_extracted.get("email"):
+                    mapped_extracted["citizen_email"] = mapped_extracted["email"]
+                fill_missing_fields_from_extracted(obj, mapped_extracted, REQUEST_AUTO_FIELDS)
+                if profile:
+                    fill_missing_fields_from_extracted(
+                        profile,
+                        extracted,
+                        [f for f in REQUEST_AUTO_FIELDS if f not in {"citizen_name", "citizen_email"}],
+                    )
+                    if not profile.full_name and obj.citizen_name:
+                        profile.full_name = obj.citizen_name
+                    profile.save()
+
             obj.save()
 
             vault_summary = (
                 f"Photo: {photo_src}, Signature: {sig_src}, "
-                f"Document: {doc_src}, Fingerprint: {fp_src}"
+                f"Document: {doc_src}, Fingerprint: {fp_src}, Extra Photos: {len(extra_files)}"
             )
             if is_direct:
                 obj.log_event(
                     f"Application submitted directly in app using stored CitizenProfile data ({vault_summary}). Receipt: {receipt}"
                 )
                 obj.save()
-                messages.success(request, f"Application {obj.request_id} submitted automatically with stored profile & vault files (Ref: {receipt}).")
+                messages.success(request, f"Application {obj.request_id} submitted with stored profile & vault files (Ref: {receipt}).")
             else:
                 obj.log_event(f"Draft created with profile data ({vault_summary}).")
                 obj.save()
