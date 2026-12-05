@@ -230,6 +230,71 @@ def _build_portal_change_notices(monitored_sources):
     return notices
 
 
+def _enrich_monitored_sources(monitored_sources):
+    from government_sources.models import DemoGovNotice
+
+    demo_notice = DemoGovNotice.objects.order_by("-updated_at").first()
+    for s in monitored_sources:
+        snaps = list(s.snapshots.filter(is_published=True).order_by("-captured_at")[:6])
+        latest = snaps[0] if snaps else None
+        s.latest_snapshot = latest
+        s.latest_text = _clean_diff_snippet(latest.extracted_text, max_len=600) if latest else "No scanned snapshot captured yet."
+        s.last_scanned_at = latest.captured_at if latest else s.created_at
+
+        history_items = []
+        for idx, snap in enumerate(snaps):
+            prev_snap = snaps[idx + 1] if idx + 1 < len(snaps) else None
+            prev_val = _clean_diff_snippet(prev_snap.extracted_text, max_len=200) if prev_snap else "Initial baseline snapshot"
+            curr_val = _clean_diff_snippet(snap.extracted_text, max_len=200)
+            if snap.diff_summary:
+                minus_lines = [
+                    ln.lstrip("-").strip()
+                    for ln in snap.diff_summary.splitlines()
+                    if ln.lstrip().startswith("-") and not ln.lstrip().startswith("---")
+                ]
+                plus_lines = [
+                    ln.lstrip("+").strip()
+                    for ln in snap.diff_summary.splitlines()
+                    if ln.lstrip().startswith("+") and not ln.lstrip().startswith("+++")
+                ]
+                if minus_lines:
+                    prev_val = _clean_diff_snippet(" | ".join(minus_lines), max_len=200)
+                if plus_lines:
+                    curr_val = _clean_diff_snippet(" | ".join(plus_lines), max_len=200)
+
+            summary = _clean_diff_snippet(snap.ai_explanation or snap.change_classification or "Snapshot recorded", max_len=220)
+            summary = re.sub(r"\s*\(?Fallback synthesis used[^)]*\)?", "", summary, flags=re.I).strip()
+
+            history_items.append(
+                {
+                    "classification": snap.change_classification or ("Baseline Captured" if not prev_snap else "Updated"),
+                    "when": snap.captured_at,
+                    "summary": summary,
+                    "previous_value": prev_val,
+                    "changed_value": curr_val,
+                }
+            )
+
+        if demo_notice and (s.target_group or "").lower() == "student":
+            history_items.insert(
+                0,
+                {
+                    "classification": "Notice Update",
+                    "when": demo_notice.updated_at,
+                    "summary": f"{demo_notice.scheme_title}: {demo_notice.extra_note}",
+                    "previous_value": "Prior scheme notice settings",
+                    "changed_value": (
+                        f"Income Limit ₹{demo_notice.income_limit:,} | Docs: {demo_notice.required_documents} | "
+                        f"Last Date: {demo_notice.deadline_text} | Education: {demo_notice.allowed_education}"
+                    ),
+                },
+            )
+
+        s.change_history = history_items
+        s.change_count = sum(1 for h in history_items if (h["classification"] or "").lower() != "baseline captured")
+    return monitored_sources
+
+
 def role_portal_view(request, role_slug="student"):
     meta = PORTAL_META.get(role_slug, PORTAL_META["student"])
     Scheme.objects.filter(title="PM YASASVI Post-Matric Scholarship").delete()
