@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import models
 from django.utils import timezone
 
@@ -12,9 +13,23 @@ class CitizenRequest(models.Model):
         ("RESOLVED", "Resolved / Closed"),
         ("DECLINED", "Declined"),
     ]
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="citizen_requests",
+    )
     request_id = models.CharField(max_length=32, unique=True)
     citizen_name = models.CharField(max_length=120)
     citizen_email = models.EmailField(default="citizen@example.com")
+    phone = models.CharField(max_length=20, blank=True)
+    address = models.TextField(blank=True)
+    role = models.CharField(max_length=80, blank=True)
+    family_income = models.PositiveIntegerField(null=True, blank=True)
+    education = models.CharField(max_length=120, blank=True)
+    category = models.CharField(max_length=80, blank=True)
+    applicant_photo = models.ImageField(upload_to="application_photos/", blank=True, null=True)
     scheme_name = models.CharField(max_length=180, default="Scholarship Scheme")
     problem_description = models.TextField()
     matched_department = models.CharField(max_length=200)

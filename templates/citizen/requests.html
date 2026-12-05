@@ -3,45 +3,126 @@
 <div class="row g-4">
   <div class="col-lg-5">
     <div class="card p-4">
-      <h1 class="h5 mb-2">AI Action &amp; Official Portal Handoff</h1>
-      <p class="small text-muted">Drafts your formal request, routes you to the real official portal to submit directly (due to government portal login/OTP/CAPTCHA rules, external portals cannot be auto-submitted silently), and logs your confirmed submission.</p>
-      <form method="post" class="row g-2">
+      <h1 class="h5 mb-2">Direct Application &amp; Request Submission</h1>
+      <p class="small text-muted">
+        {% if profile %}
+          Auto-filled from your saved profile (<strong>{{ profile.full_name|default:request.user.username }}</strong>). Click <strong>Submit Application Now</strong> to submit directly in the app with your stored profile data and photo.
+        {% else %}
+          Sign in or register to auto-fill from your saved profile, or fill out the fields below and submit directly.
+        {% endif %}
+      </p>
+
+      <form method="post" enctype="multipart/form-data" class="row g-2">
         {% csrf_token %}
-        <input type="hidden" name="action" value="draft_request" />
         <div class="col-12">
           <label class="form-label small mb-1">Citizen Name</label>
-          <input type="text" name="citizen_name" class="form-control" placeholder="e.g., Darshini" required />
+          <input
+            type="text"
+            name="citizen_name"
+            class="form-control"
+            value="{% if profile and profile.full_name %}{{ profile.full_name }}{% elif request.user.is_authenticated %}{{ request.user.username }}{% endif %}"
+            placeholder="e.g., Darshini"
+            required
+          />
         </div>
-        <div class="col-12">
+
+        <div class="col-md-6">
+          <label class="form-label small mb-1">Phone</label>
+          <input type="text" name="phone" class="form-control" value="{{ profile.phone|default:'' }}" placeholder="Phone number" />
+        </div>
+
+        <div class="col-md-6">
           <label class="form-label small mb-1">Notification Email</label>
-          <input type="email" name="citizen_email" class="form-control" value="citizen@example.com" required />
+          <input
+            type="email"
+            name="citizen_email"
+            class="form-control"
+            value="{% if request.user.is_authenticated and request.user.email %}{{ request.user.email }}{% else %}citizen@example.com{% endif %}"
+            required
+          />
         </div>
+
+        <div class="col-md-6">
+          <label class="form-label small mb-1">Role / Interest</label>
+          <input type="text" name="role" class="form-control" value="{{ profile.role|default:'Student' }}" />
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label small mb-1">Family Income (₹)</label>
+          <input type="number" name="family_income" class="form-control" value="{{ profile.family_income|default:'' }}" />
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label small mb-1">Education</label>
+          <input type="text" name="education" class="form-control" value="{{ profile.education|default:'' }}" />
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label small mb-1">Category</label>
+          <input type="text" name="category" class="form-control" value="{{ profile.category|default:'' }}" />
+        </div>
+
+        <div class="col-12">
+          <label class="form-label small mb-1">Address</label>
+          <textarea name="address" rows="2" class="form-control" placeholder="Saved address">{{ profile.address|default:'' }}</textarea>
+        </div>
+
         <div class="col-12">
           <label class="form-label small mb-1">Scheme / Service</label>
           <input type="text" name="scheme_name" class="form-control" value="{{ prefill_scheme }}" required />
         </div>
+
         <div class="col-12">
-          <label class="form-label small mb-1">Describe Your Problem</label>
-          <textarea name="problem_description" rows="4" class="form-control" placeholder="Describe your grievance or status inquiry..." required></textarea>
+          <label class="form-label small mb-1">Application / Grievance Details (Optional for Direct Submit)</label>
+          <textarea name="problem_description" rows="3" class="form-control" placeholder="Optional: add custom notes or leave blank to submit directly with stored profile details..."></textarea>
         </div>
-        <div class="col-12 mt-3">
-          <button type="submit" class="btn btn-success w-100">Generate Formal Request Draft</button>
+
+        <div class="col-12">
+          <label class="form-label small mb-1">Applicant Photo</label>
+          {% if profile and profile.photo %}
+            <div class="mb-2 d-flex align-items-center gap-2 small text-muted">
+              <img src="{{ profile.photo.url }}" alt="Stored profile photo" class="rounded" style="width: 44px; height: 44px; object-fit: cover;" />
+              <span>Stored profile photo will be attached automatically</span>
+            </div>
+          {% endif %}
+          <input type="file" name="photo" accept="image/*" class="form-control form-control-sm" />
+        </div>
+
+        <div class="col-12 mt-3 d-grid gap-2">
+          <button type="submit" name="action" value="direct_submit" class="btn btn-primary">
+            Submit Application Now (Auto-Use Stored Profile)
+          </button>
+          <button type="submit" name="action" value="draft_request" class="btn btn-outline-success">
+            Generate Formal Request Draft
+          </button>
         </div>
       </form>
     </div>
   </div>
 
   <div class="col-lg-7">
-    <h2 class="h5 mb-3">Request Approval &amp; Official Portal Submission Tracker</h2>
+    <h2 class="h5 mb-3">Submitted Applications &amp; Official Portal Tracker</h2>
     {% for r in requests %}
       <div class="card p-4 mb-3">
         <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
-          <div>
-            <strong>{{ r.request_id }}</strong> — {{ r.citizen_name }}<br />
-            <span class="small text-muted">Target: {{ r.matched_department }}</span>
+          <div class="d-flex align-items-start gap-3">
+            {% if r.applicant_photo %}
+              <img src="{{ r.applicant_photo.url }}" alt="{{ r.citizen_name }}" class="rounded" style="width: 52px; height: 52px; object-fit: cover;" />
+            {% endif %}
+            <div>
+              <strong>{{ r.request_id }}</strong> — {{ r.citizen_name }}<br />
+              <span class="small text-muted">Scheme: {{ r.scheme_name }} | Target: {{ r.matched_department }}</span><br />
+              <span class="small text-muted">
+                {% if r.role %}Role: {{ r.role }} · {% endif %}
+                {% if r.category %}Category: {{ r.category }} · {% endif %}
+                {% if r.education %}Edu: {{ r.education }} · {% endif %}
+                {% if r.family_income is not None %}Income: ₹{{ r.family_income }} · {% endif %}
+                {% if r.phone %}Phone: {{ r.phone }}{% endif %}
+              </span>
+            </div>
           </div>
           <div class="d-flex align-items-center gap-2">
-            <span class="badge {% if r.status == 'DECLINED' %}bg-danger{% elif r.status == 'RESOLVED' %}bg-success{% else %}bg-warning text-dark{% endif %}">
+            <span class="badge {% if r.status == 'DECLINED' %}bg-danger{% elif r.status == 'RESOLVED' or r.status == 'SUBMITTED' %}bg-success{% else %}bg-warning text-dark{% endif %}">
               {{ r.get_status_display }}
             </span>
             <form method="post">
@@ -52,6 +133,10 @@
             </form>
           </div>
         </div>
+
+        {% if r.address %}
+          <div class="small text-muted mb-2"><strong>Address:</strong> {{ r.address }}</div>
+        {% endif %}
 
         <div class="small fw-bold mb-1">Subject: {{ r.subject_line }}</div>
         <div class="letter-box mb-3" id="letter-{{ r.id }}">{{ r.generated_letter }}</div>
@@ -116,7 +201,7 @@
         </div>
       </div>
     {% empty %}
-      <div class="card p-4 text-muted">No requests drafted yet.</div>
+      <div class="card p-4 text-muted">No applications or requests submitted yet.</div>
     {% endfor %}
   </div>
 </div>
