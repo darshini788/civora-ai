@@ -26,24 +26,28 @@ PROFILE_AUTO_FIELDS = [
 
 
 def _save_profile_from_request(profile, request, fallback_username=""):
-    typed_name = (request.POST.get("full_name") or "").strip()
-    profile.full_name = typed_name
-    profile.email = (request.POST.get("email") or "").strip()
-    profile.phone = (request.POST.get("phone") or "").strip()
-    profile.gender = (request.POST.get("gender") or "").strip()
-    profile.dob = (request.POST.get("dob") or "").strip()
-    profile.address = (request.POST.get("address") or "").strip()
-    profile.state = (request.POST.get("state") or "").strip()
-    profile.district = (request.POST.get("district") or "").strip()
-    profile.pincode = (request.POST.get("pincode") or "").strip()
-    profile.role = (request.POST.get("role") or "").strip() or "Student"
+    preserve_existing = "full_name" not in request.POST and "email" not in request.POST
+
+    if "full_name" in request.POST:
+        profile.full_name = (request.POST.get("full_name") or "").strip()
+    elif not profile.full_name and fallback_username:
+        profile.full_name = fallback_username
+
+    text_fields = ["email", "phone", "gender", "dob", "address", "state", "district", "pincode", "education", "category"]
+    for field in text_fields:
+        if field in request.POST:
+            setattr(profile, field, (request.POST.get(field) or "").strip())
+
+    if "role" in request.POST:
+        profile.role = (request.POST.get("role") or "").strip() or (profile.role or "Student")
+    elif not profile.role:
+        profile.role = "Student"
 
     income_raw = (request.POST.get("family_income") or request.POST.get("annual_income") or "").strip()
     if income_raw:
         profile.family_income = int(float(income_raw))
-
-    profile.education = (request.POST.get("education") or "").strip()
-    profile.category = (request.POST.get("category") or "").strip()
+    elif "family_income" in request.POST or "annual_income" in request.POST:
+        profile.family_income = None
 
     all_files = []
     all_labels = []
@@ -156,7 +160,16 @@ def profile_view(request):
         else:
             messages.success(request, "Citizen profile and document/photo vault updated.")
         return redirect("profile")
-    return render(request, "citizen/profile.html", {"profile": profile})
+    vault_photos = profile.vault_photos.order_by("-uploaded_at")[:MAX_EXTRA_PHOTOS]
+    return render(
+        request,
+        "citizen/profile.html",
+        {
+            "profile": profile,
+            "vault_photos": vault_photos,
+            "max_extra_photos": MAX_EXTRA_PHOTOS,
+        },
+    )
 
 
 def logout_view(request):

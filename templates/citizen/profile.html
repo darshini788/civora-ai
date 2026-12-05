@@ -1,66 +1,181 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="row justify-content-center">
-  <div class="col-md-6">
-    <div class="card p-4">
-      <h1 class="h4 mb-3">Citizen Profile &amp; Preferences</h1>
-      <form method="post" class="row g-3">
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card p-4 shadow-sm">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h1 class="h4 mb-0">Citizen Profile &amp; Preferences</h1>
+          <div class="small text-muted">Update personal details, scheme eligibility info, and document vault</div>
+        </div>
+        <span class="badge bg-primary-subtle text-primary border border-primary-subtle">{{ profile.role|default:"Student" }}</span>
+      </div>
+
+      <form method="post" enctype="multipart/form-data" class="row g-3">
         {% csrf_token %}
-        <div class="col-12">
-          <label class="form-label">Role / Interest</label>
+
+        <div class="col-md-6">
+          <label class="form-label fw-semibold">Full Name</label>
+          <input type="text" name="full_name" class="form-control" value="{{ profile.full_name }}" placeholder="Enter your full name" />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-semibold">Email Address</label>
+          <input type="email" name="email" class="form-control" value="{{ profile.email }}" placeholder="name@example.com" />
+        </div>
+
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">Phone Number</label>
+          <input type="text" name="phone" class="form-control" value="{{ profile.phone }}" placeholder="10-digit mobile" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">Gender</label>
+          <input type="text" name="gender" class="form-control" value="{{ profile.gender }}" placeholder="Female / Male / Other" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">Date of Birth</label>
+          <input type="text" name="dob" class="form-control" value="{{ profile.dob }}" placeholder="DD/MM/YYYY" />
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label fw-semibold">Role / Interest</label>
           <select name="role" class="form-select">
-            <option {% if profile.role == 'Student' %}selected{% endif %}>Student</option>
-            <option {% if profile.role == 'Farmer' %}selected{% endif %}>Farmer</option>
-            <option {% if profile.role == 'Pensioner' %}selected{% endif %}>Pensioner</option>
-            <option {% if profile.role == 'MSME' %}selected{% endif %}>MSME</option>
-            <option {% if profile.role == 'General' %}selected{% endif %}>General</option>
+            <option value="Student" {% if profile.role == 'Student' %}selected{% endif %}>Student</option>
+            <option value="Farmer" {% if profile.role == 'Farmer' %}selected{% endif %}>Farmer</option>
+            <option value="Pensioner" {% if profile.role == 'Pensioner' %}selected{% endif %}>Pensioner</option>
+            <option value="MSME" {% if profile.role == 'MSME' %}selected{% endif %}>MSME</option>
+            <option value="General" {% if profile.role == 'General' %}selected{% endif %}>General</option>
           </select>
         </div>
+        <div class="col-md-6">
+          <label class="form-label fw-semibold">Annual Family Income (₹)</label>
+          <input type="number" name="family_income" class="form-control" value="{{ profile.family_income|default_if_none:'' }}" placeholder="e.g. 200000" />
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label fw-semibold">Education</label>
+          <input type="text" name="education" class="form-control" value="{{ profile.education }}" placeholder="e.g. Undergraduate / BE" />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-semibold">Category</label>
+          <input type="text" name="category" class="form-control" value="{{ profile.category }}" placeholder="e.g. General / OBC / SC / ST" />
+        </div>
+
         <div class="col-12">
-          <label class="form-label">Annual Family Income (₹)</label>
-          <input type="number" name="family_income" class="form-control" value="{{ profile.family_income }}" />
+          <label class="form-label fw-semibold">Address</label>
+          <textarea name="address" rows="2" class="form-control" placeholder="House / Street / Locality">{{ profile.address }}</textarea>
         </div>
-        <div class="col-6">
-          <label class="form-label">Education</label>
-          <input type="text" name="education" class="form-control" value="{{ profile.education }}" />
+
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">State</label>
+          <input type="text" name="state" class="form-control" value="{{ profile.state }}" placeholder="Karnataka" />
         </div>
-        <div class="col-6">
-          <label class="form-label">Category</label>
-          <input type="text" name="category" class="form-control" value="{{ profile.category }}" />
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">District</label>
+          <input type="text" name="district" class="form-control" value="{{ profile.district }}" placeholder="Bengaluru Urban" />
         </div>
-        <div class="col-12"><button class="btn btn-primary w-100">Save Profile</button></div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">Pincode</label>
+          <input type="text" name="pincode" class="form-control" value="{{ profile.pincode }}" placeholder="560001" />
+        </div>
+
+        <hr class="my-2" />
+        <div class="col-12">
+          <h2 class="h6 fw-bold mb-1">Citizen Document &amp; Photo Vault (AI Auto-Fill)</h2>
+          <div class="small text-muted mb-2">Upload clear photos/scans; blank profile fields can auto-fill from extracted document details.</div>
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">Applicant Photo Label</label>
+          <input type="text" name="photo_name" class="form-control form-control-sm mb-1" placeholder="e.g. Passport Photo" />
+          <input type="file" name="photo" accept="image/*" class="form-control form-control-sm" />
+          {% if profile.photo %}
+            <div class="small text-success mt-1">Saved: <a href="{{ profile.photo.url }}" target="_blank" rel="noopener">View Photo</a></div>
+          {% endif %}
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">Signature Label</label>
+          <input type="text" name="signature_photo_name" class="form-control form-control-sm mb-1" placeholder="e.g. Applicant Signature" />
+          <input type="file" name="signature_photo" accept="image/*" class="form-control form-control-sm" />
+          {% if profile.signature_photo %}
+            <div class="small text-success mt-1">Saved: <a href="{{ profile.signature_photo.url }}" target="_blank" rel="noopener">View Signature</a></div>
+          {% endif %}
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">ID / Certificate Document Label</label>
+          <input type="text" name="id_document_photo_name" class="form-control form-control-sm mb-1" placeholder="e.g. Income / Category / ID Doc" />
+          <input type="file" name="id_document_photo" accept="image/*,.pdf" class="form-control form-control-sm" />
+          {% if profile.id_document_photo %}
+            <div class="small text-success mt-1">Saved: <a href="{{ profile.id_document_photo.url }}" target="_blank" rel="noopener">View Document</a></div>
+          {% endif %}
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">Fingerprint Scan Label</label>
+          <input type="text" name="fingerprint_scan_name" class="form-control form-control-sm mb-1" placeholder="e.g. Left Thumb Scan" />
+          <input type="file" name="fingerprint_scan" accept="image/*,.pdf" class="form-control form-control-sm" />
+          {% if profile.fingerprint_scan %}
+            <div class="small text-success mt-1">Saved: <a href="{{ profile.fingerprint_scan.url }}" target="_blank" rel="noopener">View Scan</a></div>
+          {% endif %}
+        </div>
+
+        <div class="col-12">
+          <label class="form-label small fw-semibold">Additional Named Vault Photos (Up to {{ max_extra_photos|default:15 }})</label>
+          <input type="text" name="extra_photo_names" class="form-control form-control-sm mb-1" placeholder="Document name(s), e.g. Marksheet, Income Certificate" />
+          <input type="file" name="extra_photos" accept="image/*,.pdf" multiple class="form-control form-control-sm" />
+        </div>
+
+        <div class="col-12 pt-2">
+          <button type="submit" class="btn btn-primary w-100 fw-semibold">Save Profile &amp; Vault</button>
+        </div>
       </form>
     </div>
   </div>
+
+  <div class="col-lg-5">
+    <div id="default-docs-card" class="card p-4 shadow-sm mb-4">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h2 class="h5 mb-0">Important Documents &amp; Readiness Checklist</h2>
+        <span class="badge bg-info text-dark" id="docProgress">0 / 4 Ready</span>
+      </div>
+      <p class="small text-muted mb-2">Key documents required before applying or visiting the official portal:</p>
+      <div class="list-group">
+        <label class="list-group-item d-flex align-items-start gap-2" style="cursor: pointer;">
+          <input class="form-check-input mt-1 doc-check" type="checkbox" onchange="updateDocProgress()" />
+          <div><div class="fw-semibold small">1. Identity &amp; Bank-Linked ID (Mobile &amp; NPCI Ready)</div><div class="text-muted small">Required for DBT payment &amp; portal verification.</div></div>
+        </label>
+        <label class="list-group-item d-flex align-items-start gap-2" style="cursor: pointer;">
+          <input class="form-check-input mt-1 doc-check" type="checkbox" onchange="updateDocProgress()" />
+          <div><div class="fw-semibold small">2. Income Certificate (Issued by Competent Authority)</div><div class="text-muted small">Check validity period &amp; annual family income limit.</div></div>
+        </label>
+        <label class="list-group-item d-flex align-items-start gap-2" style="cursor: pointer;">
+          <input class="form-check-input mt-1 doc-check" type="checkbox" onchange="updateDocProgress()" />
+          <div><div class="fw-semibold small">3. Category / Caste Certificate (If Applicable)</div><div class="text-muted small">Must match category entered in your profile &amp; application.</div></div>
+        </label>
+        <label class="list-group-item d-flex align-items-start gap-2" style="cursor: pointer;">
+          <input class="form-check-input mt-1 doc-check" type="checkbox" onchange="updateDocProgress()" />
+          <div><div class="fw-semibold small">4. Academic Marksheet / Bonafide / Bank Passbook</div><div class="text-muted small">Keep clear scanned copies ready before deadline.</div></div>
+        </label>
+      </div>
+    </div>
+
+    {% if vault_photos %}
+    <div class="card p-4 shadow-sm">
+      <h3 class="h6 fw-bold mb-2">Saved Vault Uploads</h3>
+      <div class="list-group list-group-flush small">
+        {% for item in vault_photos %}
+        <div class="list-group-item d-flex justify-content-between align-items-center px-0">
+          <span class="fw-medium">{{ item.label|default:"Uploaded File" }}</span>
+          <a href="{{ item.file.url }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary py-0">Open</a>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
 </div>
 
-
-
-<div id="default-docs-card" class="card p-4 mb-4">
-  <div class="d-flex justify-content-between align-items-center mb-2">
-    <h3 class="h5 mb-0">📋 Important Documents &amp; Readiness Checklist</h3>
-    <span class="badge bg-info text-dark" id="docProgress">0 / 4 Ready</span>
-  </div>
-  <p class="small text-muted mb-2">Key documents required before applying or visiting the official portal:</p>
-  <div class="list-group">
-    <label class="list-group-item d-flex align-items-start gap-2" style="cursor: pointer;">
-      <input class="form-check-input mt-1 doc-check" type="checkbox" onchange="updateDocProgress()" />
-      <div><div class="fw-semibold small">1. Aadhaar Card (Linked with Mobile &amp; Bank NPCI)</div><div class="text-muted small">Required for DBT payment &amp; OTR verification.</div></div>
-    </label>
-    <label class="list-group-item d-flex align-items-start gap-2" style="cursor: pointer;">
-      <input class="form-check-input mt-1 doc-check" type="checkbox" onchange="updateDocProgress()" />
-      <div><div class="fw-semibold small">2. Income Certificate (Issued by Competent Authority)</div><div class="text-muted small">Check validity period (typically within 1 year) &amp; annual family income cap.</div></div>
-    </label>
-    <label class="list-group-item d-flex align-items-start gap-2" style="cursor: pointer;">
-      <input class="form-check-input mt-1 doc-check" type="checkbox" onchange="updateDocProgress()" />
-      <div><div class="fw-semibold small">3. Category / Caste Certificate (If Applicable)</div><div class="text-muted small">Must match category entered in application.</div></div>
-    </label>
-    <label class="list-group-item d-flex align-items-start gap-2" style="cursor: pointer;">
-      <input class="form-check-input mt-1 doc-check" type="checkbox" onchange="updateDocProgress()" />
-      <div><div class="fw-semibold small">4. Academic Marksheet / Bonafide / Bank Passbook</div><div class="text-muted small">Keep clear scanned copies ready before deadline.</div></div>
-    </label>
-  </div>
-</div>
 <script>
 function updateDocProgress() {
   const boxes = document.querySelectorAll('.doc-check');
@@ -69,5 +184,4 @@ function updateDocProgress() {
   if (badge) badge.innerText = checked + ' / ' + boxes.length + ' Ready';
 }
 </script>
-
 {% endblock %}
