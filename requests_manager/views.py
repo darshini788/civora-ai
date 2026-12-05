@@ -14,6 +14,20 @@ def _get_user_profile(user):
     return None
 
 
+def _attach_or_fetch(obj, profile, request, req_field, target_field, profile_field):
+    uploaded = request.FILES.get(req_field)
+    if uploaded:
+        setattr(obj, target_field, uploaded)
+        if profile and not getattr(profile, profile_field):
+            setattr(profile, profile_field, uploaded)
+            profile.save(update_fields=[profile_field])
+        return "new upload"
+    if profile and getattr(profile, profile_field):
+        setattr(obj, target_field, getattr(profile, profile_field).name)
+        return "auto-fetched from profile"
+    return "not provided"
+
+
 def requests_view(request):
     all_requests = CitizenRequest.objects.order_by("-created_at")
     prefill_scheme = request.GET.get("scheme", "PM YASASVI Post-Matric Scholarship").strip()
@@ -29,12 +43,17 @@ def requests_view(request):
             f"Citizen Name     : {obj.citizen_name}\n"
             f"Notification Mail: {obj.citizen_email}\n"
             f"Phone            : {obj.phone or 'N/A'}\n"
+            f"Gender / DOB     : {obj.gender or 'N/A'} / {obj.dob or 'N/A'}\n"
             f"Address          : {obj.address or 'N/A'}\n"
+            f"Location         : {obj.district or 'N/A'}, {obj.state or 'N/A'} - {obj.pincode or 'N/A'}\n"
             f"Role / Interest  : {obj.role or 'N/A'}\n"
             f"Family Income (₹): {obj.family_income if obj.family_income is not None else 'N/A'}\n"
             f"Education        : {obj.education or 'N/A'}\n"
             f"Category         : {obj.category or 'N/A'}\n"
-            f"Photo Attached   : {'Yes' if obj.applicant_photo else 'No'}\n"
+            f"Applicant Photo  : {'Attached' if obj.applicant_photo else 'None'}\n"
+            f"Signature Photo  : {'Attached' if obj.signature_photo else 'None'}\n"
+            f"Document Image   : {'Attached' if obj.id_document_photo else 'None'}\n"
+            f"Fingerprint Scan : {'Attached' if obj.fingerprint_scan else 'None'}\n"
             f"Scheme / Service : {obj.scheme_name}\n"
             f"Target Authority : {obj.matched_department}\n"
             f"Official Portal  : {obj.portal_url}\n"
@@ -61,17 +80,24 @@ def requests_view(request):
                 request.user.username if request.user.is_authenticated else "Citizen"
             )
             default_email = (
-                request.user.email
-                if request.user.is_authenticated and request.user.email
-                else "citizen@example.com"
+                (profile.email if profile and profile.email else "")
+                or (request.user.email if request.user.is_authenticated and request.user.email else "")
+                or "citizen@example.com"
             )
+
             name = (request.POST.get("citizen_name") or "").strip() or default_name
             email = (request.POST.get("citizen_email") or "").strip() or default_email
             scheme = (request.POST.get("scheme_name") or "").strip() or prefill_scheme
 
             phone = (request.POST.get("phone") or "").strip() or (profile.phone if profile else "")
+            gender = (request.POST.get("gender") or "").strip() or (profile.gender if profile else "")
+            dob = (request.POST.get("dob") or "").strip() or (profile.dob if profile else "")
             address = (request.POST.get("address") or "").strip() or (profile.address if profile else "")
+            state = (request.POST.get("state") or "").strip() or (profile.state if profile else "")
+            district = (request.POST.get("district") or "").strip() or (profile.district if profile else "")
+            pincode = (request.POST.get("pincode") or "").strip() or (profile.pincode if profile else "")
             role = (request.POST.get("role") or "").strip() or (profile.role if profile else "Student")
+
             income_raw = (request.POST.get("family_income") or "").strip()
             family_income = (
                 int(float(income_raw))
@@ -84,9 +110,10 @@ def requests_view(request):
             problem = (request.POST.get("problem_description") or "").strip()
             if not problem:
                 problem = (
-                    f"Direct application submission for {scheme} using stored citizen profile "
+                    f"Direct application submission for {scheme} using stored citizen profile vault "
                     f"(Name: {name}, Role: {role or 'Citizen'}, Category: {category or 'General'}, "
-                    f"Education: {education or 'N/A'}, Family Income: {family_income or 'N/A'})."
+                    f"Education: {education or 'N/A'}, Family Income: {family_income or 'N/A'}, "
+                    f"Address: {address or 'N/A'})."
                 )
 
             draft = build_formal_request(name, scheme, problem)
@@ -99,7 +126,12 @@ def requests_view(request):
                 citizen_name=name,
                 citizen_email=email,
                 phone=phone,
+                gender=gender,
+                dob=dob,
                 address=address,
+                state=state,
+                district=district,
+                pincode=pincode,
                 role=role,
                 family_income=family_income,
                 education=education,
@@ -115,22 +147,26 @@ def requests_view(request):
                 receipt_code=receipt,
             )
 
-            uploaded_photo = request.FILES.get("photo")
-            if uploaded_photo:
-                obj.applicant_photo = uploaded_photo
-            elif profile and profile.photo:
-                obj.applicant_photo.name = profile.photo.name
+            photo_src = _attach_or_fetch(obj, profile, request, "photo", "applicant_photo", "photo")
+            sig_src = _attach_or_fetch(obj, profile, request, "signature_photo", "signature_photo", "signature_photo")
+            doc_src = _attach_or_fetch(obj, profile, request, "id_document_photo", "id_document_photo", "id_document_photo")
+            fp_src = _attach_or_fetch(obj, profile, request, "fingerprint_scan", "fingerprint_scan", "fingerprint_scan")
+            obj.save()
 
+            vault_summary = (
+                f"Photo: {photo_src}, Signature: {sig_src}, "
+                f"Document: {doc_src}, Fingerprint: {fp_src}"
+            )
             if is_direct:
                 obj.log_event(
-                    f"Application submitted directly in app using stored CitizenProfile data. Receipt: {receipt}"
+                    f"Application submitted directly in app using stored CitizenProfile data ({vault_summary}). Receipt: {receipt}"
                 )
                 obj.save()
-                messages.success(request, f"Application {obj.request_id} submitted with stored profile details (Ref: {receipt}).")
+                messages.success(request, f"Application {obj.request_id} submitted automatically with stored profile & vault files (Ref: {receipt}).")
             else:
-                obj.log_event("Draft created with profile data. Awaiting citizen approval before official portal handoff.")
+                obj.log_event(f"Draft created with profile data ({vault_summary}).")
                 obj.save()
-                messages.success(request, f"Draft {obj.request_id} created. Approve it to open the official portal.")
+                messages.success(request, f"Draft {obj.request_id} created with auto-fetched profile data.")
             return redirect("requests_page")
 
         elif action == "update_state":

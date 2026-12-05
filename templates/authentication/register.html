@@ -5,20 +5,23 @@
   <title>Register Citizen Account</title>
   <style>
     body { font-family: system-ui, -apple-system, sans-serif; background: #f4f6f9; margin: 0; padding: 32px; }
-    .card { max-width: 680px; margin: 0 auto; background: #fff; border-radius: 10px; padding: 28px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); }
-    h2 { margin-top: 0; margin-bottom: 20px; }
-    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .card { max-width: 760px; margin: 0 auto; background: #fff; border-radius: 10px; padding: 28px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); }
+    h2 { margin-top: 0; margin-bottom: 8px; }
+    .sub { color: #555; font-size: 13px; margin-bottom: 20px; }
+    .section { margin-top: 18px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #0d6efd; border-bottom: 1px solid #eef2f6; padding-bottom: 6px; margin-bottom: 12px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
     .full { grid-column: 1 / -1; }
-    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #333; }
-    input, select, textarea { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #d0d7de; border-radius: 6px; font-size: 14px; }
-    textarea { min-height: 76px; resize: vertical; }
-    button { width: 100%; margin-top: 20px; padding: 12px; background: #0d6efd; color: #fff; border: none; border-radius: 6px; font-size: 15px; font-weight: 600; cursor: pointer; }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; color: #333; }
+    input, select, textarea { width: 100%; box-sizing: border-box; padding: 9px 12px; border: 1px solid #d0d7de; border-radius: 6px; font-size: 14px; }
+    textarea { min-height: 70px; resize: vertical; }
+    button { width: 100%; margin-top: 22px; padding: 12px; background: #0d6efd; color: #fff; border: none; border-radius: 6px; font-size: 15px; font-weight: 600; cursor: pointer; }
     .msg { background: #fdecea; color: #b71c1c; padding: 10px 12px; border-radius: 6px; margin-bottom: 14px; }
   </style>
 </head>
 <body>
   <div class="card">
     <h2>Register Citizen Account</h2>
+    <p class="sub">Save your citizen details, photos, documents, and fingerprint scan once—applications will auto-fill from this profile.</p>
 
     {% if messages %}
       {% for message in messages %}
@@ -28,6 +31,8 @@
 
     <form method="post" enctype="multipart/form-data">
       {% csrf_token %}
+
+      <div class="section">Account &amp; Identity</div>
       <div class="grid">
         <div>
           <label for="username">Username</label>
@@ -37,16 +42,26 @@
           <label for="password">Password</label>
           <input id="password" type="password" name="password" required>
         </div>
-
         <div>
           <label for="full_name">Full Name</label>
           <input id="full_name" type="text" name="full_name" placeholder="e.g. Darshini R" required>
         </div>
         <div>
+          <label for="email">Email Address</label>
+          <input id="email" type="email" name="email" placeholder="citizen@example.com">
+        </div>
+        <div>
           <label for="phone">Phone Number</label>
           <input id="phone" type="text" name="phone" placeholder="e.g. 9876543210">
         </div>
-
+        <div>
+          <label for="gender">Gender</label>
+          <input id="gender" type="text" name="gender" placeholder="e.g. Female / Male / Other">
+        </div>
+        <div>
+          <label for="dob">Date of Birth</label>
+          <input id="dob" type="text" name="dob" placeholder="DD/MM/YYYY">
+        </div>
         <div>
           <label for="role">Interest / Role</label>
           <select id="role" name="role">
@@ -57,11 +72,14 @@
             <option value="General Citizen">General Citizen</option>
           </select>
         </div>
+      </div>
+
+      <div class="section">Eligibility &amp; Address</div>
+      <div class="grid">
         <div>
           <label for="family_income">Family Income (₹)</label>
           <input id="family_income" type="number" name="family_income" value="230000">
         </div>
-
         <div>
           <label for="education">Education</label>
           <input id="education" type="text" name="education" value="Undergraduate">
@@ -70,19 +88,45 @@
           <label for="category">Category</label>
           <input id="category" type="text" name="category" value="OBC">
         </div>
-
-        <div class="full">
-          <label for="address">Address</label>
-          <textarea id="address" name="address" placeholder="House / Street / City / Pin code"></textarea>
+        <div>
+          <label for="state">State</label>
+          <input id="state" type="text" name="state" placeholder="e.g. Karnataka">
         </div>
-
+        <div>
+          <label for="district">District</label>
+          <input id="district" type="text" name="district" placeholder="e.g. Bengaluru Urban">
+        </div>
+        <div>
+          <label for="pincode">Pin Code</label>
+          <input id="pincode" type="text" name="pincode" placeholder="e.g. 560001">
+        </div>
         <div class="full">
-          <label for="photo">Applicant Photo</label>
-          <input id="photo" type="file" name="photo" accept="image/*">
+          <label for="address">Full Address</label>
+          <textarea id="address" name="address" placeholder="House / Street / Locality"></textarea>
         </div>
       </div>
 
-      <button type="submit">Create Account</button>
+      <div class="section">Reusable Photos, Documents &amp; Fingerprint Vault</div>
+      <div class="grid">
+        <div>
+          <label for="photo">Applicant Photo</label>
+          <input id="photo" type="file" name="photo" accept="image/*">
+        </div>
+        <div>
+          <label for="signature_photo">Signature Photo</label>
+          <input id="signature_photo" type="file" name="signature_photo" accept="image/*">
+        </div>
+        <div>
+          <label for="id_document_photo">ID / Certificate / Document Image</label>
+          <input id="id_document_photo" type="file" name="id_document_photo" accept="image/*,.pdf">
+        </div>
+        <div>
+          <label for="fingerprint_scan">Fingerprint Scan / Image</label>
+          <input id="fingerprint_scan" type="file" name="fingerprint_scan" accept="image/*">
+        </div>
+      </div>
+
+      <button type="submit">Create Account &amp; Save Vault</button>
     </form>
   </div>
 </body>

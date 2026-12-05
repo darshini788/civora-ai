@@ -6,6 +6,37 @@ from django.shortcuts import redirect, render
 from .models import CitizenProfile
 
 
+def _save_profile_from_request(profile, request, fallback_username=""):
+    profile.full_name = (request.POST.get("full_name") or "").strip() or profile.full_name or fallback_username
+    profile.email = (request.POST.get("email") or "").strip() or profile.email
+    profile.phone = (request.POST.get("phone") or "").strip()
+    profile.gender = (request.POST.get("gender") or "").strip()
+    profile.dob = (request.POST.get("dob") or "").strip()
+    profile.address = (request.POST.get("address") or "").strip()
+    profile.state = (request.POST.get("state") or "").strip()
+    profile.district = (request.POST.get("district") or "").strip()
+    profile.pincode = (request.POST.get("pincode") or "").strip()
+    profile.role = (request.POST.get("role") or "").strip() or "Student"
+
+    income_raw = (request.POST.get("family_income") or request.POST.get("annual_income") or "").strip()
+    if income_raw:
+        profile.family_income = int(float(income_raw))
+
+    profile.education = (request.POST.get("education") or "").strip()
+    profile.category = (request.POST.get("category") or "").strip()
+
+    if request.FILES.get("photo"):
+        profile.photo = request.FILES["photo"]
+    if request.FILES.get("signature_photo"):
+        profile.signature_photo = request.FILES["signature_photo"]
+    if request.FILES.get("id_document_photo"):
+        profile.id_document_photo = request.FILES["id_document_photo"]
+    if request.FILES.get("fingerprint_scan"):
+        profile.fingerprint_scan = request.FILES["fingerprint_scan"]
+
+    profile.save()
+
+
 def login_view(request):
     if request.method == "POST":
         username = request.POST.get("username", "").strip()
@@ -22,14 +53,7 @@ def register_view(request):
     if request.method == "POST":
         username = request.POST.get("username", "").strip()
         password = request.POST.get("password", "")
-        full_name = request.POST.get("full_name", "").strip()
-        phone = request.POST.get("phone", "").strip()
-        address = request.POST.get("address", "").strip()
-        role = request.POST.get("role", "Student").strip()
-        income_raw = (request.POST.get("family_income") or request.POST.get("annual_income") or "").strip()
-        education = request.POST.get("education", "").strip()
-        category = request.POST.get("category", "").strip()
-        photo = request.FILES.get("photo")
+        email = request.POST.get("email", "").strip()
 
         if not username or not password:
             messages.error(request, "Username and password are required.")
@@ -39,18 +63,9 @@ def register_view(request):
             messages.error(request, "Username already exists.")
             return render(request, "authentication/register.html")
 
-        user = User.objects.create_user(username=username, password=password)
+        user = User.objects.create_user(username=username, email=email, password=password)
         profile, _ = CitizenProfile.objects.get_or_create(user=user)
-        profile.full_name = full_name or username
-        profile.phone = phone
-        profile.address = address
-        profile.role = role or "Student"
-        profile.family_income = int(float(income_raw)) if income_raw else None
-        profile.education = education
-        profile.category = category
-        if photo:
-            profile.photo = photo
-        profile.save()
+        _save_profile_from_request(profile, request, fallback_username=username)
 
         login(request, user)
         return redirect("/")
@@ -62,18 +77,11 @@ def register_view(request):
 def profile_view(request):
     profile, _ = CitizenProfile.objects.get_or_create(user=request.user)
     if request.method == "POST":
-        profile.full_name = request.POST.get("full_name", "").strip()
-        profile.phone = request.POST.get("phone", "").strip()
-        profile.address = request.POST.get("address", "").strip()
-        profile.role = request.POST.get("role", profile.role or "Student").strip()
-        income_raw = (request.POST.get("family_income") or request.POST.get("annual_income") or "").strip()
-        profile.family_income = int(float(income_raw)) if income_raw else None
-        profile.education = request.POST.get("education", "").strip()
-        profile.category = request.POST.get("category", "").strip()
-        if request.FILES.get("photo"):
-            profile.photo = request.FILES["photo"]
-        profile.save()
-        messages.success(request, "Citizen profile updated.")
+        _save_profile_from_request(profile, request, fallback_username=request.user.username)
+        if profile.email and request.user.email != profile.email:
+            request.user.email = profile.email
+            request.user.save(update_fields=["email"])
+        messages.success(request, "Citizen profile and document/photo vault updated.")
         return redirect("profile")
     return render(request, "citizen/profile.html", {"profile": profile})
 

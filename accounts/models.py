@@ -11,13 +11,24 @@ class CitizenProfile(models.Model):
         related_name="citizen_profile",
     )
     full_name = models.CharField(max_length=150, blank=True)
+    email = models.EmailField(blank=True)
     phone = models.CharField(max_length=20, blank=True)
+    gender = models.CharField(max_length=30, blank=True)
+    dob = models.CharField(max_length=30, blank=True)
     address = models.TextField(blank=True)
+    state = models.CharField(max_length=80, blank=True)
+    district = models.CharField(max_length=80, blank=True)
+    pincode = models.CharField(max_length=20, blank=True)
     role = models.CharField(max_length=80, default="Student", blank=True)
     family_income = models.PositiveIntegerField(null=True, blank=True)
     education = models.CharField(max_length=120, blank=True)
     category = models.CharField(max_length=80, blank=True)
-    photo = models.ImageField(upload_to="profile_photos/", blank=True, null=True)
+
+    # Reusable application attachments vault
+    photo = models.ImageField(upload_to="profile_vault/photos/", blank=True, null=True)
+    signature_photo = models.ImageField(upload_to="profile_vault/signatures/", blank=True, null=True)
+    id_document_photo = models.FileField(upload_to="profile_vault/documents/", blank=True, null=True)
+    fingerprint_scan = models.FileField(upload_to="profile_vault/fingerprints/", blank=True, null=True)
 
     @property
     def annual_income(self):
