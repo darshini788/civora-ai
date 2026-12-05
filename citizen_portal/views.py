@@ -106,16 +106,21 @@ def home_view(request):
     return render(request, "citizen/home.html", {"portals": portals, "lang": lang, "t": t})
 
 
-def _resolve_apply_url(monitored_sources: list, fallback_url: str = "") -> str:
-    candidate = (fallback_url or "").strip()
-    if not candidate and monitored_sources:
-        candidate = (getattr(monitored_sources[0], "url", "") or "").strip()
+def _resolve_apply_url_for_url(raw_url: str) -> str:
+    candidate = (raw_url or "").strip()
     if not candidate or candidate == "#":
         return "https://scholarships.gov.in/ApplicationForm/"
     lowered = candidate.lower()
     if "scholarships.gov.in" in lowered and "applicationform" not in lowered:
         return "https://scholarships.gov.in/ApplicationForm/"
     return candidate
+
+
+def _resolve_apply_url(monitored_sources: list, fallback_url: str = "") -> str:
+    candidate = (fallback_url or "").strip()
+    if not candidate and monitored_sources:
+        candidate = (getattr(monitored_sources[0], "url", "") or "").strip()
+    return _resolve_apply_url_for_url(candidate)
 
 def portal_dashboard_view(request, slug):
     lang = get_lang(request)
@@ -159,6 +164,10 @@ def portal_dashboard_view(request, slug):
             "checklist": checklist,
             "source_freshness": source_freshness,
             "apply_url": _resolve_apply_url(monitored_sources),
+            "apply_target_name": (
+                monitored_sources[0].name if monitored_sources
+                else (scheme.title if scheme else meta.get("title", "Official Portal"))
+            ),
             "lang": lang,
             "t": t,
         },

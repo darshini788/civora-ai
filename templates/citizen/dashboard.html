@@ -11,8 +11,8 @@
     <div class="d-flex flex-wrap gap-2">
       <a href="/assistant/" class="btn btn-sm btn-primary">Ask AI Assistant</a>
       <a href="/requests/" class="btn btn-sm btn-outline-secondary">Generate Request Letter</a>
-      {% with direct_apply_url=apply_url|default:"https://scholarships.gov.in/ApplicationForm/" %}
-      <a href="{{ direct_apply_url }}" target="_blank" rel="noopener" class="btn btn-sm btn-success">Apply Application &#8599;</a>
+      {% with direct_apply_url=apply_url|default:"https://scholarships.gov.in/ApplicationForm/" target_label=apply_target_name|default:meta.title|default:"Official Portal" %}
+      <a href="{{ direct_apply_url }}" target="_blank" rel="noopener" class="btn btn-sm btn-success">Apply Application ({{ target_label }}) &#8599;</a>
       {% endwith %}
       {% if default_info.url and default_info.url != "#" %}
       <a href="{{ default_info.url }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary">Visit Official Site &#8599;</a>
@@ -21,12 +21,12 @@
   </div>
 
   <div class="alert alert-light border d-flex flex-wrap justify-content-between align-items-center gap-2 py-2 px-3 mb-3 small">
+    {% with direct_apply_url=apply_url|default:"https://scholarships.gov.in/ApplicationForm/" target_label=apply_target_name|default:meta.title|default:"Official Portal" %}
     <div>
-      <strong>Direct Application Path:</strong>
-      {% with direct_apply_url=apply_url|default:"https://scholarships.gov.in/ApplicationForm/" %}
+      <strong>{{ target_label }} — Direct Application Path:</strong>
       <code>{{ direct_apply_url }}</code>
     </div>
-    <a href="{{ direct_apply_url }}" target="_blank" rel="noopener" class="btn btn-sm btn-success">Open Application Form &#8599;</a>
+    <a href="{{ direct_apply_url }}" target="_blank" rel="noopener" class="btn btn-sm btn-success">Open {{ target_label }} Application &#8599;</a>
     {% endwith %}
   </div>
   <div class="row g-4">
@@ -34,10 +34,15 @@
       {% if monitored_sources %}
         {% for src in monitored_sources %}
         <div class="card shadow-sm mb-3">
-          <div class="card-body">
-            <h5 class="card-title mb-1">{{ src.name }}</h5>
-            <div class="text-muted small mb-2">{{ src.url }}</div>
-            <div class="small text-secondary">Target Group: {{ src.target_group }}</div>
+          <div class="card-body d-flex flex-wrap justify-content-between align-items-start gap-2">
+            <div>
+              <h5 class="card-title mb-1">{{ src.name }}</h5>
+              <div class="text-muted small mb-2">{{ src.url }}</div>
+              <div class="small text-secondary">Target Group: {{ src.target_group }}</div>
+            </div>
+            <div>
+              <a href="{{ src.url }}" target="_blank" rel="noopener" class="btn btn-sm btn-success">Apply on {{ src.name }} &#8599;</a>
+            </div>
           </div>
         </div>
         {% endfor %}
