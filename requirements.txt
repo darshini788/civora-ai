@@ -15,6 +15,7 @@ h11==0.16.0
 httpcore2==2.18.0
 httpx2==2.18.0
 idna==3.21
+pillow==13.0.0
 pyasn1==0.6.5
 pyasn1_modules==0.4.2
 pycparser==3.12

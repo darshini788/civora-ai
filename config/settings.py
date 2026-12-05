@@ -72,3 +72,6 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 if '.onrender.com' not in ALLOWED_HOSTS:
     ALLOWED_HOSTS = list(ALLOWED_HOSTS) + ['.onrender.com']
+
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"
