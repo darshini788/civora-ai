@@ -5,7 +5,7 @@
   <title>Register Citizen Account</title>
   <style>
     body { font-family: system-ui, -apple-system, sans-serif; background: #f4f6f9; margin: 0; padding: 32px; }
-    .card { max-width: 780px; margin: 0 auto; background: #fff; border-radius: 10px; padding: 28px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); }
+    .card { max-width: 800px; margin: 0 auto; background: #fff; border-radius: 10px; padding: 28px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); }
     h2 { margin-top: 0; margin-bottom: 8px; }
     .sub { color: #555; font-size: 13px; margin-bottom: 20px; }
     .section { margin-top: 18px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #0d6efd; border-bottom: 1px solid #eef2f6; padding-bottom: 6px; margin-bottom: 12px; }
@@ -15,6 +15,9 @@
     input, select, textarea { width: 100%; box-sizing: border-box; padding: 9px 12px; border: 1px solid #d0d7de; border-radius: 6px; font-size: 14px; }
     textarea { min-height: 70px; resize: vertical; }
     button { width: 100%; margin-top: 22px; padding: 12px; background: #0d6efd; color: #fff; border: none; border-radius: 6px; font-size: 15px; font-weight: 600; cursor: pointer; }
+    .btn-add { width: auto; margin-top: 10px; padding: 8px 14px; background: #eef4ff; color: #0d6efd; border: 1px solid #b6d0ff; font-size: 13px; }
+    .photo-row { display: grid; grid-template-columns: 1fr 1.4fr auto; gap: 10px; align-items: center; margin-bottom: 8px; }
+    .btn-remove { width: auto; margin-top: 0; padding: 8px 10px; background: #fdecea; color: #b71c1c; font-size: 12px; }
     .msg { background: #fdecea; color: #b71c1c; padding: 10px 12px; border-radius: 6px; margin-bottom: 14px; }
     .hint { font-size: 12px; color: #666; margin-top: 4px; }
   </style>
@@ -22,7 +25,7 @@
 <body>
   <div class="card">
     <h2>Register Citizen Account</h2>
-    <p class="sub">Upload up to 15 additional photos/documents—any fields you leave blank will be automatically extracted from your photos and saved to your vault.</p>
+    <p class="sub">Upload photos with a clear name/label so the app recognizes each picture, reads its details to auto-fill blank fields, and stores both the data and photos in your vault.</p>
 
     {% if messages %}
       {% for message in messages %}
@@ -107,46 +110,76 @@
         </div>
       </div>
 
-      <div class="section">Photos, Documents, Fingerprint &amp; Up to 15 Extra Photos</div>
+      <div class="section">Core Vault Photos &amp; Fingerprint</div>
       <div class="grid">
         <div>
-          <label for="photo">Applicant Photo</label>
+          <label for="photo_name">Applicant Photo Name</label>
+          <input id="photo_name" type="text" name="photo_name" placeholder="e.g. Passport Photo">
+          <label for="photo" style="margin-top:6px;">Applicant Photo</label>
           <input id="photo" type="file" name="photo" accept="image/*">
         </div>
         <div>
-          <label for="signature_photo">Signature Photo</label>
+          <label for="signature_photo_name">Signature Photo Name</label>
+          <input id="signature_photo_name" type="text" name="signature_photo_name" placeholder="e.g. Citizen Signature">
+          <label for="signature_photo" style="margin-top:6px;">Signature Photo</label>
           <input id="signature_photo" type="file" name="signature_photo" accept="image/*">
         </div>
         <div>
-          <label for="id_document_photo">ID / Certificate / Document Image</label>
+          <label for="id_document_photo_name">ID / Document Photo Name</label>
+          <input id="id_document_photo_name" type="text" name="id_document_photo_name" placeholder="e.g. ID Card / Income Certificate">
+          <label for="id_document_photo" style="margin-top:6px;">ID / Certificate / Document Image</label>
           <input id="id_document_photo" type="file" name="id_document_photo" accept="image/*,.pdf">
         </div>
         <div>
-          <label for="fingerprint_scan">Fingerprint Scan / Image</label>
+          <label for="fingerprint_scan_name">Fingerprint Scan Name</label>
+          <input id="fingerprint_scan_name" type="text" name="fingerprint_scan_name" placeholder="e.g. Right Thumb Fingerprint">
+          <label for="fingerprint_scan" style="margin-top:6px;">Fingerprint Scan / Image</label>
           <input id="fingerprint_scan" type="file" name="fingerprint_scan" accept="image/*">
-        </div>
-        <div class="full">
-          <label for="extra_photos">Additional Photos / Certificates / IDs (Up to 15 Files)</label>
-          <input id="extra_photos" type="file" name="extra_photos" accept="image/*,.pdf" multiple data-max-files="15">
-          <div class="hint">Select up to 15 photos—the app inspects them and auto-fills missing profile fields.</div>
         </div>
       </div>
 
-      <button type="submit">Create Account &amp; Auto-Fill from Photos</button>
+      <div class="section">Named Additional Photos (Up to 15)</div>
+      <div class="full">
+        <div id="named-photo-list">
+          <div class="photo-row">
+            <input type="text" name="extra_photo_names" placeholder="Photo Name (e.g. Marksheet, Address Proof)">
+            <input type="file" name="extra_photos" accept="image/*,.pdf">
+            <button type="button" class="btn-remove" onclick="removePhotoRow(this)">Remove</button>
+          </div>
+        </div>
+        <button type="button" class="btn-add" onclick="addPhotoRow()">+ Add Another Named Photo (Max 15)</button>
+        <div class="hint">Give each photo a clear name so the app knows what picture it is, reads its info into blank fields, and stores it.</div>
+      </div>
+
+      <button type="submit">Create Account, Read Photos &amp; Save</button>
     </form>
   </div>
   <script>
-    document.querySelectorAll('input[type="file"][data-max-files]').forEach((input) => {
-      input.addEventListener('change', () => {
-        const max = parseInt(input.dataset.maxFiles, 10) || 15;
-        if (input.files.length > max) {
-          alert(`You can upload up to ${max} additional photos at a time. Only the first ${max} will be kept.`);
-          const dt = new DataTransfer();
-          Array.from(input.files).slice(0, max).forEach((file) => dt.items.add(file));
-          input.files = dt.files;
-        }
-      });
-    });
+    const MAX_NAMED_PHOTOS = 15;
+    function addPhotoRow() {
+      const list = document.getElementById("named-photo-list");
+      const count = list.querySelectorAll(".photo-row").length;
+      if (count >= MAX_NAMED_PHOTOS) {
+        alert(`You can add up to ${MAX_NAMED_PHOTOS} additional photos.`);
+        return;
+      }
+      const row = document.createElement("div");
+      row.className = "photo-row";
+      row.innerHTML = `
+        <input type="text" name="extra_photo_names" placeholder="Photo Name (e.g. ID Card, Certificate)">
+        <input type="file" name="extra_photos" accept="image/*,.pdf">
+        <button type="button" class="btn-remove" onclick="removePhotoRow(this)">Remove</button>
+      `;
+      list.appendChild(row);
+    }
+    function removePhotoRow(btn) {
+      const list = document.getElementById("named-photo-list");
+      if (list.querySelectorAll(".photo-row").length > 1) {
+        btn.parentElement.remove();
+      } else {
+        btn.parentElement.querySelectorAll("input").forEach((el) => { el.value = ""; });
+      }
+    }
   </script>
 </body>
 </html>

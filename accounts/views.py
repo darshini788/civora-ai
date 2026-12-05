@@ -46,21 +46,36 @@ def _save_profile_from_request(profile, request, fallback_username=""):
     profile.category = (request.POST.get("category") or "").strip()
 
     all_files = []
-    for key in ("photo", "signature_photo", "id_document_photo", "fingerprint_scan"):
-        f = request.FILES.get(key)
+    all_labels = []
+
+    named_slots = [
+        ("photo", "photo_name", "Applicant Photo"),
+        ("signature_photo", "signature_photo_name", "Signature Photo"),
+        ("id_document_photo", "id_document_photo_name", "ID / Document Photo"),
+        ("fingerprint_scan", "fingerprint_scan_name", "Fingerprint Scan"),
+    ]
+    for file_key, name_key, default_label in named_slots:
+        f = request.FILES.get(file_key)
         if f:
-            setattr(profile, key, f)
+            setattr(profile, file_key, f)
+            custom_lbl = (request.POST.get(name_key) or "").strip() or default_label
+            CitizenVaultPhoto.objects.create(profile=profile, file=f, label=custom_lbl)
             all_files.append(f)
+            all_labels.append(custom_lbl)
 
     raw_extra = request.FILES.getlist("extra_photos")
+    raw_extra_names = request.POST.getlist("extra_photo_names")
     extra_files = raw_extra[:MAX_EXTRA_PHOTOS]
     dropped_count = max(0, len(raw_extra) - MAX_EXTRA_PHOTOS)
 
-    for ef in extra_files:
-        CitizenVaultPhoto.objects.create(profile=profile, file=ef, label=ef.name)
+    for idx, ef in enumerate(extra_files):
+        given_name = (raw_extra_names[idx] if idx < len(raw_extra_names) else "").strip()
+        photo_label = given_name or ef.name
+        CitizenVaultPhoto.objects.create(profile=profile, file=ef, label=photo_label)
         all_files.append(ef)
+        all_labels.append(photo_label)
 
-    extracted = extract_profile_data_from_files(all_files)
+    extracted = extract_profile_data_from_files(all_files, file_labels=all_labels)
     filled_fields = fill_missing_fields_from_extracted(profile, extracted, PROFILE_AUTO_FIELDS)
 
     if not profile.full_name:

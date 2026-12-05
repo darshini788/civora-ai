@@ -172,24 +172,35 @@ def requests_view(request):
             fp_src = _attach_or_fetch(obj, profile, request, "fingerprint_scan", "fingerprint_scan", "fingerprint_scan")
 
             raw_extra = request.FILES.getlist("extra_photos")
+            raw_extra_names = request.POST.getlist("extra_photo_names")
             extra_files = raw_extra[:MAX_EXTRA_PHOTOS]
             dropped_count = max(0, len(raw_extra) - MAX_EXTRA_PHOTOS)
 
-            uploaded_collection = [
-                f for f in (
-                    request.FILES.get("photo"),
-                    request.FILES.get("signature_photo"),
-                    request.FILES.get("id_document_photo"),
-                    request.FILES.get("fingerprint_scan"),
-                    *extra_files,
-                ) if f
-            ]
+            uploaded_collection = []
+            uploaded_labels = []
+            for file_key, name_key, default_lbl in (
+                ("photo", "photo_name", "Applicant Photo"),
+                ("signature_photo", "signature_photo_name", "Signature Photo"),
+                ("id_document_photo", "id_document_photo_name", "ID / Document Photo"),
+                ("fingerprint_scan", "fingerprint_scan_name", "Fingerprint Scan"),
+            ):
+                f = request.FILES.get(file_key)
+                if f:
+                    lbl = (request.POST.get(name_key) or "").strip() or default_lbl
+                    uploaded_collection.append(f)
+                    uploaded_labels.append(lbl)
+                    if profile:
+                        CitizenVaultPhoto.objects.create(profile=profile, file=f, label=lbl)
 
-            if profile and extra_files:
-                for ef in extra_files:
-                    CitizenVaultPhoto.objects.create(profile=profile, file=ef, label=ef.name)
+            for idx, ef in enumerate(extra_files):
+                given_name = (raw_extra_names[idx] if idx < len(raw_extra_names) else "").strip()
+                lbl = given_name or ef.name
+                uploaded_collection.append(ef)
+                uploaded_labels.append(lbl)
+                if profile:
+                    CitizenVaultPhoto.objects.create(profile=profile, file=ef, label=lbl)
 
-            extracted = extract_profile_data_from_files(uploaded_collection)
+            extracted = extract_profile_data_from_files(uploaded_collection, file_labels=uploaded_labels)
             if extracted:
                 mapped_extracted = dict(extracted)
                 if not mapped_extracted.get("citizen_name") and mapped_extracted.get("full_name"):
