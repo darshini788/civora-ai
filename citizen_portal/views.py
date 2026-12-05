@@ -106,21 +106,31 @@ def home_view(request):
     return render(request, "citizen/home.html", {"portals": portals, "lang": lang, "t": t})
 
 
-def _resolve_apply_url_for_url(raw_url: str) -> str:
+PORTAL_DEFAULT_APPLY_URLS = {
+    "student": "https://scholarships.gov.in/ApplicationForm/",
+    "farmer": "https://pmkisan.gov.in/",
+    "pensioner": "https://nsap.nic.in/",
+    "msme": "https://udyamregistration.gov.in/",
+    "general": "https://services.india.gov.in/",
+}
+
+
+def _resolve_apply_url_for_url(raw_url: str, slug: str = "general") -> str:
     candidate = (raw_url or "").strip()
-    if not candidate or candidate == "#":
-        return "https://scholarships.gov.in/ApplicationForm/"
-    lowered = candidate.lower()
-    if "scholarships.gov.in" in lowered and "applicationform" not in lowered:
-        return "https://scholarships.gov.in/ApplicationForm/"
-    return candidate
+    if candidate and candidate != "#":
+        return candidate
+    return PORTAL_DEFAULT_APPLY_URLS.get((slug or "general").lower(), "https://services.india.gov.in/")
 
 
-def _resolve_apply_url(monitored_sources: list, fallback_url: str = "") -> str:
+def _resolve_apply_url(monitored_sources: list, fallback_url: str = "", slug: str = "general") -> str:
     candidate = (fallback_url or "").strip()
-    if not candidate and monitored_sources:
-        candidate = (getattr(monitored_sources[0], "url", "") or "").strip()
-    return _resolve_apply_url_for_url(candidate)
+    if candidate and candidate != "#":
+        return candidate
+    if monitored_sources:
+        src_url = (getattr(monitored_sources[0], "url", "") or "").strip()
+        if src_url and src_url != "#":
+            return src_url
+    return PORTAL_DEFAULT_APPLY_URLS.get((slug or "general").lower(), "https://services.india.gov.in/")
 
 def portal_dashboard_view(request, slug):
     lang = get_lang(request)
@@ -163,7 +173,7 @@ def portal_dashboard_view(request, slug):
             "procedure_fallback": _site_state["procedure_fallback"],
             "checklist": checklist,
             "source_freshness": source_freshness,
-            "apply_url": _resolve_apply_url(monitored_sources),
+            "apply_url": _resolve_apply_url(monitored_sources, slug=slug),
             "apply_target_name": (
                 monitored_sources[0].name if monitored_sources
                 else (scheme.title if scheme else meta.get("title", "Official Portal"))
