@@ -115,6 +115,38 @@ def portal_home_view(request):
     )
 
 
+DOMAIN_APPLICATION_PATHS = {
+    "ssp.karnataka.gov.in": "https://ssp.postmatric.karnataka.gov.in/signin.aspx",
+    "ssp.postmatric.karnataka.gov.in": "https://ssp.postmatric.karnataka.gov.in/signin.aspx",
+    "scholarships.gov.in": "https://scholarships.gov.in/ApplicationForm/",
+    "pmkisan.gov.in": "https://pmkisan.gov.in/RegistrationFormNew.aspx",
+    "udyamregistration.gov.in": "https://udyamregistration.gov.in/Government-India/Ministry-MSME-registration.htm",
+    "nsap.nic.in": "https://nsap.nic.in/",
+}
+
+
+def resolve_direct_application_url(raw_url: str, fallback_slug: str = "general") -> str:
+    url = (raw_url or "").strip()
+    if not url or url == "#":
+        defaults = {
+            "student": "https://scholarships.gov.in/ApplicationForm/",
+            "farmer": "https://pmkisan.gov.in/RegistrationFormNew.aspx",
+            "pensioner": "https://nsap.nic.in/",
+            "msme": "https://udyamregistration.gov.in/Government-India/Ministry-MSME-registration.htm",
+        }
+        return defaults.get((fallback_slug or "general").lower(), "https://services.india.gov.in/")
+
+    # Strip trailing slash and protocol to check if user only saved the root domain
+    cleaned = url.rstrip("/")
+    without_proto = cleaned.split("://", 1)[-1].lower()
+    if "/" not in without_proto:
+        # Root domain only (e.g., https://ssp.karnataka.gov.in or https://scholarships.gov.in)
+        for domain, direct_form_url in DOMAIN_APPLICATION_PATHS.items():
+            if without_proto == domain or without_proto.endswith("." + domain):
+                return direct_form_url
+    return url
+
+
 def role_portal_view(request, role_slug="student"):
     meta = PORTAL_META.get(role_slug, PORTAL_META["student"])
     Scheme.objects.filter(title="PM YASASVI Post-Matric Scholarship").delete()
@@ -166,6 +198,8 @@ def role_portal_view(request, role_slug="student"):
     details = _build_portal_snapshot_details(role_slug, meta, scheme, monitored_sources)
     alerts = CitizenAlert.objects.order_by("-created_at")[:5]
 
+    for src in monitored_sources:
+        src.direct_apply_url = resolve_direct_application_url(getattr(src, 'url', ''), role_slug if 'role_slug' in locals() else 'general')
     context = {
         "meta": meta,
         "scheme": scheme,

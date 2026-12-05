@@ -37,11 +37,11 @@
           <div class="card-body d-flex flex-wrap justify-content-between align-items-start gap-2">
             <div>
               <h5 class="card-title mb-1">{{ src.name }}</h5>
-              <div class="text-muted small mb-1"><strong>Application URL:</strong> <code>{{ src.url }}</code></div>
+              <div class="text-muted small mb-1"><strong>Application URL:</strong> <code>{{ src.direct_apply_url|default:src.url }}</code></div>
               <div class="small text-secondary">Target Group: {{ src.target_group }}</div>
             </div>
             <div>
-              <a href="{{ src.url }}" target="_blank" rel="noopener" class="btn btn-sm btn-success">Apply on {{ src.name }} &#8599;</a>
+              <a href="{{ src.direct_apply_url|default:src.url }}" target="_blank" rel="noopener" class="btn btn-sm btn-success">Apply on {{ src.name }} &#8599;</a>
             </div>
           </div>
         </div>

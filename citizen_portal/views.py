@@ -103,6 +103,8 @@ def home_view(request):
             "source_count": GovernmentSource.objects.filter(target_group__iexact=grp).count(),
             "alert_count": RuleChangeAlert.objects.filter(target_group__iexact=grp).count(),
         })
+    for _s in monitored_sources:
+        _s.direct_apply_url = resolve_direct_application_url(getattr(_s, 'url', ''), role_slug if 'role_slug' in locals() else 'general')
     return render(request, "citizen/home.html", {"portals": portals, "lang": lang, "t": t})
 
 
@@ -131,6 +133,38 @@ def _resolve_apply_url(monitored_sources: list, fallback_url: str = "", slug: st
         if src_url and src_url != "#":
             return src_url
     return PORTAL_DEFAULT_APPLY_URLS.get((slug or "general").lower(), "https://services.india.gov.in/")
+
+DOMAIN_APPLICATION_PATHS = {
+    "ssp.karnataka.gov.in": "https://ssp.postmatric.karnataka.gov.in/signin.aspx",
+    "ssp.postmatric.karnataka.gov.in": "https://ssp.postmatric.karnataka.gov.in/signin.aspx",
+    "scholarships.gov.in": "https://scholarships.gov.in/ApplicationForm/",
+    "pmkisan.gov.in": "https://pmkisan.gov.in/RegistrationFormNew.aspx",
+    "udyamregistration.gov.in": "https://udyamregistration.gov.in/Government-India/Ministry-MSME-registration.htm",
+    "nsap.nic.in": "https://nsap.nic.in/",
+}
+
+
+def resolve_direct_application_url(raw_url: str, fallback_slug: str = "general") -> str:
+    url = (raw_url or "").strip()
+    if not url or url == "#":
+        defaults = {
+            "student": "https://scholarships.gov.in/ApplicationForm/",
+            "farmer": "https://pmkisan.gov.in/RegistrationFormNew.aspx",
+            "pensioner": "https://nsap.nic.in/",
+            "msme": "https://udyamregistration.gov.in/Government-India/Ministry-MSME-registration.htm",
+        }
+        return defaults.get((fallback_slug or "general").lower(), "https://services.india.gov.in/")
+
+    # Strip trailing slash and protocol to check if user only saved the root domain
+    cleaned = url.rstrip("/")
+    without_proto = cleaned.split("://", 1)[-1].lower()
+    if "/" not in without_proto:
+        # Root domain only (e.g., https://ssp.karnataka.gov.in or https://scholarships.gov.in)
+        for domain, direct_form_url in DOMAIN_APPLICATION_PATHS.items():
+            if without_proto == domain or without_proto.endswith("." + domain):
+                return direct_form_url
+    return url
+
 
 def portal_dashboard_view(request, slug):
     lang = get_lang(request)
