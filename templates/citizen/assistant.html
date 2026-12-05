@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="card p-4">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-1">
+        <h1 class="h4 mb-0">AI Citizen Assistant (Source-Grounded RAG)</h1>
+        <span class="badge bg-primary">Voice + Multilingual Ready</span>
+      </div>
+      <p class="small text-muted mb-3">Ask by typing or speaking. Answers are grounded strictly in official sources indexed by NammaNotice.</p>
+
+      <form method="post" id="aiAssistantForm" class="mb-4">
+    {% if source_id %}<input type="hidden" name="source_id" value="{{ source_id }}">{% endif %}
+        {% csrf_token %}
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+          <div class="d-flex align-items-center gap-2">
+            <label class="small fw-semibold mb-0">Language:</label>
+            <select name="reply_lang" id="replyLang" class="form-select form-select-sm" style="width: auto;" onchange="renderQuickQuestions()">
+              <option value="en" {% if selected_lang == 'en' %}selected{% endif %}>English</option>
+              <option value="kn" {% if selected_lang == 'kn' %}selected{% endif %}>ಕನ್ನಡ (Kannada)</option>
+              <option value="hi" {% if selected_lang == 'hi' %}selected{% endif %}>हिंदी (Hindi)</option>
+            </select>
+          </div>
+          <button type="button" id="voiceBtn" class="btn btn-sm btn-outline-danger" onclick="startVoiceInput()">
+            🎙️ Speak Question
+          </button>
+        </div>
+
+        <div class="mb-3">
+          <div class="small fw-semibold text-muted mb-1" id="quickQLabel">Suggested Questions:</div>
+          <div class="d-flex flex-wrap gap-2" id="quickQuestionsBar"></div>
+        </div>
+
+        <textarea name="question" id="questionBox" rows="3" class="form-control mb-2" placeholder="Ask about a scheme, eligibility, required documents, or which official website to visit..." required>{{ asked_question }}</textarea>
+        <div class="d-flex gap-2">
+          <button type="submit" class="btn btn-primary" id="askSubmitBtn">Ask NammaNotice AI</button>
+          <span id="voiceStatus" class="small text-muted align-self-center"></span>
+        </div>
+      </form>
+
+      {% if result %}
+        <div class="border rounded p-3 bg-light mb-3">
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+            <span class="small text-muted"><strong>Question:</strong> {{ asked_question }}</span>
+            <div class="d-flex align-items-center gap-2">
+              <button type="button" class="btn btn-sm btn-outline-dark" onclick="speakAnswer()">🔊 Listen</button>
+              <button type="button" class="btn btn-sm btn-outline-secondary" onclick="window.speechSynthesis.cancel()">⏹ Stop</button>
+              <span class="badge bg-secondary">{{ result.engine }}</span>
+            </div>
+          </div>
+          <div id="aiAnswerText" class="mb-0">{{ result.answer|linebreaksbr }}</div>
+        </div>
+
+        {% if result.sources %}
+          <h2 class="h6 text-muted">Retrieved Official Sources</h2>
+          <ul class="list-group">
+            {% for s in result.sources %}
+              <li class="list-group-item d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <div>
+                  <strong>{{ s.title }}</strong> — <span class="small text-muted">{{ s.department }}</span>
+                </div>
+                {% if s.url %}<a href="{{ s.url }}" target="_blank" class="btn btn-sm btn-outline-primary">Visit Official Website ↗</a>{% endif %}
+              </li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<script>
+const QUICK_QUESTIONS = {
+  en: {
+    label: "Quick Questions (Click to ask in English):",
+    submitText: "Ask NammaNotice AI",
+    items: [
+      "Give complete details and eligibility for PM YASASVI Post-Matric Scholarship 2026",
+      "What are the eligibility criteria and income limit?",
+      "What documents are required to apply?",
+      "How to apply and what is the last date / deadline?",
+      "Is there any application fee?"
+    ]
+  },
+  kn: {
+    label: "ತ್ವರಿತ ಪ್ರಶ್ನೆಗಳು (ಕನ್ನಡದಲ್ಲಿ ಉತ್ತರ ಪಡೆಯಲು ಕ್ಲಿಕ್ ಮಾಡಿ):",
+    submitText: "ಕನ್ನಡದಲ್ಲಿ AI ಸಹಾಯಕರನ್ನು ಕೇಳಿ",
+    items: [
+      "PM YASASVI Post-Matric Scholarship 2026 ಸಂಪೂರ್ಣ ಮಾಹಿತಿ ಮತ್ತು ಅರ್ಹತೆ ನೀಡಿ",
+      "ಅರ್ಹತಾ ಮಾನದಂಡಗಳು ಮತ್ತು ವಾರ್ಷಿಕ ಆದಾಯ ಮಿತಿ ಎಷ್ಟು?",
+      "ಅರ್ಜಿ ಸಲ್ಲಿಸಲು ಯಾವ ದಾಖಲೆಗಳು ಬೇಕು?",
+      "ಹೇಗೆ ಅರ್ಜಿ ಸಲ್ಲಿಸುವುದು ಮತ್ತು ಕೊನೆಯ ದಿನಾಂಕ ಯಾವಾಗ?",
+      "ಅರ್ಜಿ ಸಲ್ಲಿಸಲು ಯಾವುದೇ ಶುಲ್ಕ ಇದೆಯೇ?"
+    ]
+  },
+  hi: {
+    label: "त्वरित प्रश्न (हिंदी में उत्तर पाने के लिए क्लिक करें):",
+    submitText: "हिंदी में AI सहायक से पूछें",
+    items: [
+      "PM YASASVI Post-Matric Scholarship 2026 की पूरी जानकारी और पात्रता बताएं",
+      "पात्रता मानदंड और वार्षिक आय सीमा क्या है?",
+      "आवेदन करने के लिए कौन से दस्तावेज़ आवश्यक हैं?",
+      "आवेदन कैसे करें और अंतिम तिथि क्या है?",
+      "क्या आवेदन जमा करने के लिए कोई शुल्क लगता है?"
+    ]
+  }
+};
+
+{% if quick_questions %}
+  const dynamicItems = {{ quick_questions|safe }};
+  ["en", "kn", "hi"].forEach((code) => {
+    if (QUICK_QUESTIONS[code] && dynamicItems.length) {
+      QUICK_QUESTIONS[code].items = [
+        dynamicItems[0],
+        ...QUICK_QUESTIONS[code].items.slice(1)
+      ];
+    }
+  });
+{% endif %}
+
+function renderQuickQuestions() {
+  const langSelect = document.getElementById("replyLang");
+  const lang = (langSelect && langSelect.value) || "en";
+  const cfg = QUICK_QUESTIONS[lang] || QUICK_QUESTIONS.en;
+
+  const labelEl = document.getElementById("quickQLabel");
+  const submitBtn = document.getElementById("askSubmitBtn");
+  const bar = document.getElementById("quickQuestionsBar");
+
+  if (labelEl) labelEl.innerText = cfg.label;
+  if (submitBtn) submitBtn.innerText = cfg.submitText;
+  if (!bar) return;
+
+  bar.innerHTML = "";
+  cfg.items.forEach((qText) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn btn-sm btn-outline-primary text-start";
+    btn.innerText = qText;
+    btn.onclick = () => {
+      const box = document.getElementById("questionBox");
+      if (box) {
+        box.value = qText;
+        document.getElementById("aiAssistantForm").submit();
+      }
+    };
+    bar.appendChild(btn);
+  });
+}
+
+function startVoiceInput() {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const statusEl = document.getElementById("voiceStatus");
+  if (!SpeechRecognition) {
+    statusEl.innerText = "Voice input is supported in Chrome / Safari desktop.";
+    return;
+  }
+  const langMap = { en: "en-IN", kn: "kn-IN", hi: "hi-IN" };
+  const selected = document.getElementById("replyLang").value;
+  const rec = new SpeechRecognition();
+  rec.lang = langMap[selected] || "en-IN";
+  rec.interimResults = false;
+  statusEl.innerText = "Listening... speak your question now.";
+  rec.onresult = (e) => {
+    document.getElementById("questionBox").value = e.results[0][0].transcript;
+    statusEl.innerText = "Captured voice query!";
+  };
+  rec.onerror = () => { statusEl.innerText = "Could not capture audio. Please try again."; };
+  rec.start();
+}
+
+function speakAnswer() {
+  const el = document.getElementById("aiAnswerText");
+  if (!el || !("speechSynthesis" in window)) return;
+  window.speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(el.innerText);
+  const langMap = { en: "en-IN", kn: "kn-IN", hi: "hi-IN" };
+  utter.lang = langMap[document.getElementById("replyLang").value] || "en-IN";
+  window.speechSynthesis.speak(utter);
+}
+
+document.addEventListener("DOMContentLoaded", renderQuickQuestions);
+</script>
+{% endblock %}

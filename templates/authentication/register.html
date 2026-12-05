@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-md-6"><div class="card p-4">
+  <h1 class="h4 mb-3">Register Citizen Account</h1>
+  <form method="post" class="row g-2">
+    {% csrf_token %}
+    <div class="col-6"><label class="form-label small">Username</label><input type="text" name="username" class="form-control" required /></div>
+    <div class="col-6"><label class="form-label small">Password</label><input type="password" name="password" class="form-control" required /></div>
+    <div class="col-6"><label class="form-label small">Interest / Role</label>
+      <select name="role" class="form-select"><option>Student</option><option>Farmer</option><option>Pensioner</option><option>MSME</option><option>General</option></select>
+    </div>
+    <div class="col-6"><label class="form-label small">Family Income (₹)</label><input type="number" name="family_income" class="form-control" value="230000" required /></div>
+    <div class="col-6"><label class="form-label small">Education</label><input type="text" name="education" class="form-control" value="Undergraduate" required /></div>
+    <div class="col-6"><label class="form-label small">Category</label><input type="text" name="category" class="form-control" value="OBC" required /></div>
+    <div class="col-12 mt-3"><button class="btn btn-primary w-100">Create Account</button></div>
+  </form>
+</div></div></div>
+{% endblock %}

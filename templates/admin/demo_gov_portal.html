@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Official Scholarship Notification Portal</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+</head>
+<body class="bg-light">
+  <nav class="navbar navbar-dark bg-secondary mb-4"><div class="container"><span class="navbar-brand">Government Scholarship Notification Portal (Public Notice)</span></div></nav>
+  <main class="container">
+    <div class="card p-4">
+      <h1 class="h4">{{ notice.scheme_title }}</h1>
+      <p class="text-muted">Official Notification — Ministry of Social Justice &amp; Empowerment</p>
+      <hr />
+      <ul>
+        <li><strong>Maximum Annual Family Income Limit:</strong> ₹{{ notice.income_limit }}</li>
+        <li><strong>Last Date for Online Application:</strong> {{ notice.deadline_text }}</li>
+        <li><strong>Mandatory Supporting Documents:</strong> {{ notice.required_documents }} documents</li>
+        <li><strong>Eligible Course Level:</strong> {{ notice.allowed_education }}</li>
+      </ul>
+      <p>{{ notice.extra_note }}</p>
+    </div>
+  </main>
+</body>
+</html>

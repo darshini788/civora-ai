@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-6">
+    <div class="card p-4">
+      <h1 class="h4 mb-3">Citizen Profile &amp; Preferences</h1>
+      <form method="post" class="row g-3">
+        {% csrf_token %}
+        <div class="col-12">
+          <label class="form-label">Role / Interest</label>
+          <select name="role" class="form-select">
+            <option {% if profile.role == 'Student' %}selected{% endif %}>Student</option>
+            <option {% if profile.role == 'Farmer' %}selected{% endif %}>Farmer</option>
+            <option {% if profile.role == 'Pensioner' %}selected{% endif %}>Pensioner</option>
+            <option {% if profile.role == 'MSME' %}selected{% endif %}>MSME</option>
+            <option {% if profile.role == 'General' %}selected{% endif %}>General</option>
+          </select>
+        </div>
+        <div class="col-12">
+          <label class="form-label">Annual Family Income (₹)</label>
+          <input type="number" name="family_income" class="form-control" value="{{ profile.family_income }}" />
+        </div>
+        <div class="col-6">
+          <label class="form-label">Education</label>
+          <input type="text" name="education" class="form-control" value="{{ profile.education }}" />
+        </div>
+        <div class="col-6">
+          <label class="form-label">Category</label>
+          <input type="text" name="category" class="form-control" value="{{ profile.category }}" />
+        </div>
+        <div class="col-12"><button class="btn btn-primary w-100">Save Profile</button></div>
+      </form>
+    </div>
+  </div>
+</div>
+
+
+
+<div id="default-docs-card" class="card p-4 mb-4">
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <h3 class="h5 mb-0">📋 Important Documents &amp; Readiness Checklist</h3>
+    <span class="badge bg-info text-dark" id="docProgress">0 / 4 Ready</span>
+  </div>
+  <p class="small text-muted mb-2">Key documents required before applying or visiting the official portal:</p>
+  <div class="list-group">
+    <label class="list-group-item d-flex align-items-start gap-2" style="cursor: pointer;">
+      <input class="form-check-input mt-1 doc-check" type="checkbox" onchange="updateDocProgress()" />
+      <div><div class="fw-semibold small">1. Aadhaar Card (Linked with Mobile &amp; Bank NPCI)</div><div class="text-muted small">Required for DBT payment &amp; OTR verification.</div></div>
+    </label>
+    <label class="list-group-item d-flex align-items-start gap-2" style="cursor: pointer;">
+      <input class="form-check-input mt-1 doc-check" type="checkbox" onchange="updateDocProgress()" />
+      <div><div class="fw-semibold small">2. Income Certificate (Issued by Competent Authority)</div><div class="text-muted small">Check validity period (typically within 1 year) &amp; annual family income cap.</div></div>
+    </label>
+    <label class="list-group-item d-flex align-items-start gap-2" style="cursor: pointer;">
+      <input class="form-check-input mt-1 doc-check" type="checkbox" onchange="updateDocProgress()" />
+      <div><div class="fw-semibold small">3. Category / Caste Certificate (If Applicable)</div><div class="text-muted small">Must match category entered in application.</div></div>
+    </label>
+    <label class="list-group-item d-flex align-items-start gap-2" style="cursor: pointer;">
+      <input class="form-check-input mt-1 doc-check" type="checkbox" onchange="updateDocProgress()" />
+      <div><div class="fw-semibold small">4. Academic Marksheet / Bonafide / Bank Passbook</div><div class="text-muted small">Keep clear scanned copies ready before deadline.</div></div>
+    </label>
+  </div>
+</div>
+<script>
+function updateDocProgress() {
+  const boxes = document.querySelectorAll('.doc-check');
+  const checked = Array.from(boxes).filter(b => b.checked).length;
+  const badge = document.getElementById('docProgress');
+  if (badge) badge.innerText = checked + ' / ' + boxes.length + ' Ready';
+}
+</script>
+
+{% endblock %}

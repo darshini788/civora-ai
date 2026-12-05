@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row justify-content-center mt-4">
+  <div class="col-md-5">
+    <div class="card p-4">
+      <span class="badge bg-warning text-dark align-self-start mb-2">Restricted Admin Access</span>
+      <h1 class="h4 mb-2">Admin Website Monitor Login</h1>
+      <p class="small text-muted">Sign in with your administrator credentials to register real-time government website URLs, run change scans, and publish updates.</p>
+      <form method="post">
+        {% csrf_token %}
+        <div class="mb-3">
+          <label class="form-label">Admin Username</label>
+          <input type="text" name="username" class="form-control" required autofocus />
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Admin Password</label>
+          <input type="password" name="password" class="form-control" required />
+        </div>
+        <button type="submit" class="btn btn-dark w-100">Unlock Admin Monitor</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

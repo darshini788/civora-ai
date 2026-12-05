@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <div>
+    <h1 class="h4 mb-0">Admin — Real-Time Website Monitor</h1>
+    <span class="small text-muted">Authenticated as <strong>{{ user.username }}</strong></span>
+  </div>
+  <a href="/admin-monitor/logout/" class="btn btn-sm btn-outline-danger">Lock / Logout Admin</a>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card p-4 mb-4">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+        <h2 class="h5 mb-0">Add Real-Time Official Website URL</h2>
+        {% if sources %}
+          <form method="post" onsubmit="return confirm('Delete all monitored websites and their snapshots?');">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="clear_all_sources" />
+            <button class="btn btn-sm btn-outline-danger">Delete All Websites</button>
+          </form>
+        {% endif %}
+      </div>
+      <p class="small text-muted">Enter any real public government or scheme URL (for example <code>https://www.myscheme.gov.in/schemes/pm-yasasvipmsobcebcdnts</code> or <code>https://scholarships.gov.in/</code>) to fetch, normalize, and monitor live changes.</p>
+      <form method="post" class="row g-2 mb-4">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="add_source" />
+        <div class="col-md-5"><input type="text" name="name" class="form-control" placeholder="Source Title (e.g., PM YASASVI Notice)" required /></div>
+        <div class="col-md-7"><input type="url" name="url" class="form-control" placeholder="https://www.myscheme.gov.in/..." required /></div>
+        <div class="col-md-6"><input type="text" name="department" class="form-control" value="Ministry of Social Justice & Empowerment" /></div>
+        <div class="col-md-3"><input type="text" name="target_group" class="form-control" value="Student" /></div>
+        <div class="col-md-3"><button class="btn btn-primary w-100">+ Add Live URL</button></div>
+      </form>
+
+      {% for s in sources %}
+        {% with latest=s.snapshots.first %}
+        <div class="border rounded p-3 mb-3 bg-white">
+          <div class="d-flex justify-content-between align-items-start gap-2">
+            <div>
+              <strong>{{ s.name }}</strong>
+              {% if latest %}<span class="badge bg-info text-dark ms-1">{{ latest.change_classification }}</span>{% endif %}
+              <div class="small text-muted">{{ s.url }} • {{ s.department }}</div>
+            </div>
+            <div class="d-flex gap-2">
+              <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="rescan_source" />
+                <input type="hidden" name="source_id" value="{{ s.id }}" />
+                <button class="btn btn-sm btn-outline-primary">Re-Scan Now</button>
+              </form>
+              <form method="post" onsubmit="return confirm('Delete {{ s.name }}?');">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="delete_source" />
+                <input type="hidden" name="source_id" value="{{ s.id }}" />
+                <button class="btn btn-sm btn-outline-danger">Delete</button>
+              </form>
+            </div>
+          </div>
+          {% if latest %}
+            <p class="small mt-2 mb-2">{{ latest.ai_explanation|linebreaksbr }}</p>
+            {% if latest.diff_summary %}<div class="diff-box">{{ latest.diff_summary }}</div>{% endif %}
+          {% endif %}
+        </div>
+        {% endwith %}
+      {% empty %}
+        <p class="text-muted mb-0">No real-time URLs added yet. Add an official URL above to capture its baseline snapshot.</p>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card p-4 border-start border-4 border-warning">
+      <h2 class="h5 mb-2">Optional Local Sandbox Notice (For Controlled Diff Testing)</h2>
+      <p class="small text-muted">If you want to test rule-change detection locally on <a href="/admin-monitor/demo-gov-portal/" target="_blank">/admin-monitor/demo-gov-portal/ ↗</a>, edit fields below and re-scan that URL.</p>
+      <form method="post" class="row g-2">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="update_demo_portal" />
+        <div class="col-12">
+          <label class="form-label small mb-1">Scheme Title</label>
+          <input type="text" name="scheme_title" class="form-control" value="{{ demo_notice.scheme_title }}" />
+        </div>
+        <div class="col-6">
+          <label class="form-label small mb-1">Family Income Limit (₹)</label>
+          <input type="number" name="income_limit" class="form-control" value="{{ demo_notice.income_limit }}" />
+        </div>
+        <div class="col-6">
+          <label class="form-label small mb-1">Required Documents</label>
+          <input type="number" name="required_documents" class="form-control" value="{{ demo_notice.required_documents }}" />
+        </div>
+        <div class="col-12">
+          <label class="form-label small mb-1">Application Last Date</label>
+          <input type="text" name="deadline_text" class="form-control" value="{{ demo_notice.deadline_text }}" />
+        </div>
+        <div class="col-12 mt-3">
+          <button class="btn btn-warning w-100">Save Sandbox Notice</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

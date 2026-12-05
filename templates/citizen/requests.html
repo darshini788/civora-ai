@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="card p-4">
+      <h1 class="h5 mb-2">AI Action &amp; Official Portal Handoff</h1>
+      <p class="small text-muted">Drafts your formal request, routes you to the real official portal to submit directly (due to government portal login/OTP/CAPTCHA rules, external portals cannot be auto-submitted silently), and logs your confirmed submission.</p>
+      <form method="post" class="row g-2">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="draft_request" />
+        <div class="col-12">
+          <label class="form-label small mb-1">Citizen Name</label>
+          <input type="text" name="citizen_name" class="form-control" placeholder="e.g., Darshini" required />
+        </div>
+        <div class="col-12">
+          <label class="form-label small mb-1">Notification Email</label>
+          <input type="email" name="citizen_email" class="form-control" value="citizen@example.com" required />
+        </div>
+        <div class="col-12">
+          <label class="form-label small mb-1">Scheme / Service</label>
+          <input type="text" name="scheme_name" class="form-control" value="{{ prefill_scheme }}" required />
+        </div>
+        <div class="col-12">
+          <label class="form-label small mb-1">Describe Your Problem</label>
+          <textarea name="problem_description" rows="4" class="form-control" placeholder="Describe your grievance or status inquiry..." required></textarea>
+        </div>
+        <div class="col-12 mt-3">
+          <button type="submit" class="btn btn-success w-100">Generate Formal Request Draft</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <h2 class="h5 mb-3">Request Approval &amp; Official Portal Submission Tracker</h2>
+    {% for r in requests %}
+      <div class="card p-4 mb-3">
+        <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+          <div>
+            <strong>{{ r.request_id }}</strong> — {{ r.citizen_name }}<br />
+            <span class="small text-muted">Target: {{ r.matched_department }}</span>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <span class="badge {% if r.status == 'DECLINED' %}bg-danger{% elif r.status == 'RESOLVED' %}bg-success{% else %}bg-warning text-dark{% endif %}">
+              {{ r.get_status_display }}
+            </span>
+            <form method="post">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="delete_request" />
+              <input type="hidden" name="pk" value="{{ r.id }}" />
+              <button class="btn btn-sm btn-outline-secondary">Delete</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="small fw-bold mb-1">Subject: {{ r.subject_line }}</div>
+        <div class="letter-box mb-3" id="letter-{{ r.id }}">{{ r.generated_letter }}</div>
+
+        <div class="d-flex flex-wrap gap-2 mb-3">
+          <button type="button" class="btn btn-sm btn-outline-dark" onclick="copyDraft('letter-{{ r.id }}')">Copy Letter Text</button>
+          <a href="?download_pk={{ r.id }}" class="btn btn-sm btn-outline-success">⬇ Download Official Packet</a>
+          <a href="{{ r.portal_url }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary">Open Official Website ({{ r.portal_url }}) ↗</a>
+        </div>
+
+        {% if r.receipt_code %}
+          <div class="alert alert-success py-2 small">Recorded Reference: <strong>{{ r.receipt_code }}</strong></div>
+        {% endif %}
+
+        <div class="d-flex flex-wrap gap-2 mb-3">
+          {% if r.status == "APPROVAL_PENDING" %}
+            <form method="post">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="update_state" />
+              <input type="hidden" name="pk" value="{{ r.id }}" />
+              <input type="hidden" name="target_status" value="APPROVED" />
+              <button class="btn btn-sm btn-success">Approve Draft</button>
+            </form>
+            <form method="post">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="update_state" />
+              <input type="hidden" name="pk" value="{{ r.id }}" />
+              <input type="hidden" name="target_status" value="DECLINED" />
+              <button class="btn btn-sm btn-outline-danger">Decline</button>
+            </form>
+          {% elif r.status == "APPROVED" %}
+            <form method="post" class="d-flex flex-wrap gap-2 align-items-center">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="update_state" />
+              <input type="hidden" name="pk" value="{{ r.id }}" />
+              <input type="hidden" name="target_status" value="SUBMITTED" />
+              <input type="text" name="external_ref" class="form-control form-control-sm" style="width: 210px;" placeholder="Portal Reference / Receipt ID (optional)" />
+              <button class="btn btn-sm btn-primary">Confirm Submitted on Official Website</button>
+            </form>
+          {% elif r.status == "SUBMITTED" %}
+            <form method="post">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="update_state" />
+              <input type="hidden" name="pk" value="{{ r.id }}" />
+              <input type="hidden" name="target_status" value="ACKNOWLEDGED" />
+              <button class="btn btn-sm btn-info">Record Portal Acknowledgement</button>
+            </form>
+          {% elif r.status == "ACKNOWLEDGED" %}
+            <form method="post">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="update_state" />
+              <input type="hidden" name="pk" value="{{ r.id }}" />
+              <input type="hidden" name="target_status" value="RESOLVED" />
+              <button class="btn btn-sm btn-dark">Mark Resolved / Closed</button>
+            </form>
+          {% endif %}
+        </div>
+
+        <div class="small text-muted border-top pt-2">
+          <strong>Audit Log:</strong><br />
+          {{ r.audit_trail|linebreaksbr }}
+        </div>
+      </div>
+    {% empty %}
+      <div class="card p-4 text-muted">No requests drafted yet.</div>
+    {% endfor %}
+  </div>
+</div>
+
+<script>
+function copyDraft(elId) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  navigator.clipboard.writeText(el.innerText).then(() => {
+    alert("Request letter copied to clipboard. Paste it into the official portal form.");
+  });
+}
+</script>
+{% endblock %}

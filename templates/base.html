@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NammaNotice — From Government Information to Citizen Action</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <style>
+    body { background: #f4f6fa; font-family: system-ui, -apple-system, sans-serif; margin: 0; }
+    .app-shell { display: flex; min-height: 100vh; }
+    .left-sidebar {
+      width: 265px;
+      background: #111827;
+      color: #f9fafb;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      padding: 1.25rem 1rem;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+    }
+    .sidebar-brand { color: #fff; text-decoration: none; font-weight: 700; font-size: 1.15rem; letter-spacing: 0.4px; }
+    .sidebar-section { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: #9ca3af; margin: 1.1rem 0 0.4rem 0.5rem; }
+    .sidebar-link {
+      display: block;
+      color: #d1d5db;
+      text-decoration: none;
+      padding: 0.55rem 0.75rem;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      margin-bottom: 0.2rem;
+      transition: background 0.15s, color 0.15s;
+    }
+    .sidebar-link:hover, .sidebar-link.active { background: #1f2937; color: #fff; }
+    .main-area { flex-grow: 1; padding: 1.75rem 2rem; max-width: 100%; }
+    .card { border: 0; border-radius: 12px; box-shadow: 0 2px 12px rgba(15, 23, 42, 0.06); }
+    .portal-card { transition: transform 0.15s, box-shadow 0.15s; cursor: pointer; }
+    .portal-card:hover { transform: translateY(-3px); box-shadow: 0 8px 22px rgba(15, 23, 42, 0.12); }
+    .letter-box { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 1rem; white-space: pre-wrap; font-family: Georgia, serif; }
+    .diff-box { background: #0f172a; color: #e2e8f0; border-radius: 8px; padding: 0.75rem; font-size: 0.82rem; white-space: pre-wrap; }
+    @media (max-width: 900px) {
+      .app-shell { flex-direction: column; }
+      .left-sidebar { width: 100%; height: auto; position: static; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="left-sidebar">
+      <div class="mb-3 px-1">
+        <a class="sidebar-brand d-flex align-items-center gap-2" href="/">
+          <span>NAMMANOTICE</span>
+        </a>
+        <span class="badge bg-primary mt-1">Citizen Action Platform</span>
+      </div>
+
+      <div class="sidebar-section">Citizen Portals</div>
+      <a class="sidebar-link" href="/">All Citizen Portals</a>
+      <a class="sidebar-link" href="/portal/student/">🎓 Student Portal</a>
+      <a class="sidebar-link" href="/portal/farmer/">🌾 Farmer Portal</a>
+      <a class="sidebar-link" href="/portal/pensioner/">🧓 Pensioner Portal</a>
+      <a class="sidebar-link" href="/portal/msme/">🏪 Small Business (MSME)</a>
+      <a class="sidebar-link" href="/portal/general/">🏛️ General Citizen Portal</a>
+
+      <div class="sidebar-section">AI &amp; Action Tools</div>
+      <a class="sidebar-link" href="/assistant/">AI Citizen Assistant (RAG)</a>
+      <a class="sidebar-link" href="/requests/">Action Requests &amp; Tracking</a>
+      <a class="sidebar-link" href="/notifications/">Rule Updates &amp; Alerts</a>
+
+      <div class="sidebar-section">Administration</div>
+      <a class="sidebar-link text-warning" href="/admin-monitor/">Admin Website Monitor</a>
+      <a class="sidebar-link text-info" href="/admin-monitor/demo-gov-portal/" target="_blank">Simulated Gov Portal ↗</a>
+
+      <div class="mt-auto pt-3 border-top border-secondary">
+        {% if user.is_authenticated %}
+          <div class="small text-light mb-2 px-1">Signed in: <strong>{{ user.username }}</strong></div>
+          <div class="d-flex gap-2">
+            <a href="/accounts/profile/" class="btn btn-sm btn-outline-light w-50">Profile</a>
+            <a href="/accounts/logout/" class="btn btn-sm btn-outline-secondary w-50">Logout</a>
+          </div>
+        {% else %}
+          <div class="d-flex gap-2">
+            <a href="/accounts/login/" class="btn btn-sm btn-outline-light w-50">Login</a>
+            <a href="/accounts/register/" class="btn btn-sm btn-primary w-50">Register</a>
+          </div>
+        {% endif %}
+      </div>
+    </aside>
+
+    <main class="main-area">
+      {% for message in messages %}
+        <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show">
+          {{ message }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+      {% endfor %}
+      {% block content %}
+
+
+<div id="default-docs-card" class="card p-4 mb-4">
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <h3 class="h5 mb-0">📋 Important Documents &amp; Readiness Checklist</h3>
+    <span class="badge bg-info text-dark" id="docProgress">0 / 4 Ready</span>
+  </div>
+  <p class="small text-muted mb-2">Key documents required before applying or visiting the official portal:</p>
+  <div class="list-group">
+    <label class="list-group-item d-flex align-items-start gap-2" style="cursor: pointer;">
+      <input class="form-check-input mt-1 doc-check" type="checkbox" onchange="updateDocProgress()" />
+      <div><div class="fw-semibold small">1. Aadhaar Card (Linked with Mobile &amp; Bank NPCI)</div><div class="text-muted small">Required for DBT payment &amp; OTR verification.</div></div>
+    </label>
+    <label class="list-group-item d-flex align-items-start gap-2" style="cursor: pointer;">
+      <input class="form-check-input mt-1 doc-check" type="checkbox" onchange="updateDocProgress()" />
+      <div><div class="fw-semibold small">2. Income Certificate (Issued by Competent Authority)</div><div class="text-muted small">Check validity period (typically within 1 year) &amp; annual family income cap.</div></div>
+    </label>
+    <label class="list-group-item d-flex align-items-start gap-2" style="cursor: pointer;">
+      <input class="form-check-input mt-1 doc-check" type="checkbox" onchange="updateDocProgress()" />
+      <div><div class="fw-semibold small">3. Category / Caste Certificate (If Applicable)</div><div class="text-muted small">Must match category entered in application.</div></div>
+    </label>
+    <label class="list-group-item d-flex align-items-start gap-2" style="cursor: pointer;">
+      <input class="form-check-input mt-1 doc-check" type="checkbox" onchange="updateDocProgress()" />
+      <div><div class="fw-semibold small">4. Academic Marksheet / Bonafide / Bank Passbook</div><div class="text-muted small">Keep clear scanned copies ready before deadline.</div></div>
+    </label>
+  </div>
+</div>
+<script>
+function updateDocProgress() {
+  const boxes = document.querySelectorAll('.doc-check');
+  const checked = Array.from(boxes).filter(b => b.checked).length;
+  const badge = document.getElementById('docProgress');
+  if (badge) badge.innerText = checked + ' / ' + boxes.length + ' Ready';
+}
+</script>
+
+
+<div id="change-id-diff-demo" class="card p-4 mb-4 border-primary">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+    <div>
+      <span class="badge bg-primary mb-1">Interactive Demo</span>
+      <h3 class="h5 mb-0">Old vs. New Change Comparison (By Change ID)</h3>
+    </div>
+    <span class="small text-muted">Demo Website &amp; Diff Preview</span>
+  </div>
+  <p class="small text-muted mb-3">
+    Enter or select a <strong>Change ID</strong> (try <code>CHG-2026-101</code>, <code>CHG-2026-102</code>, or <code>CHG-2026-103</code>) to compare the <strong>Old</strong> version against the <strong>New</strong> version side by side.
+  </p>
+
+  <form method="get" class="row g-2 align-items-center mb-3">
+    <div class="col-sm-6 col-md-5">
+      <input type="text" name="change_id" class="form-control form-control-sm"
+             placeholder="Enter Change ID (e.g. CHG-2026-101)"
+             value="{{ request.GET.change_id|default:'CHG-2026-101' }}">
+    </div>
+    <div class="col-auto">
+      <button type="submit" class="btn btn-sm btn-primary">Compare Change ID</button>
+    </div>
+    <div class="col-auto d-flex flex-wrap gap-1">
+      <a href="?change_id=CHG-2026-101" class="btn btn-sm btn-outline-secondary">CHG-2026-101</a>
+      <a href="?change_id=CHG-2026-102" class="btn btn-sm btn-outline-secondary">CHG-2026-102</a>
+      <a href="?change_id=CHG-2026-103" class="btn btn-sm btn-outline-secondary">CHG-2026-103</a>
+    </div>
+  </form>
+
+  {% if selected_change %}
+    <div class="border rounded p-3 bg-light">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+        <div>
+          <strong>Change ID:</strong> <code>{{ selected_change.change_id }}</code> —
+          <strong>{{ selected_change.source_name }}</strong>
+          <span class="badge bg-info text-dark ms-1">{{ selected_change.portal }}</span>
+        </div>
+        <span class="small text-muted">Checked: {{ selected_change.last_checked }}</span>
+      </div>
+      <p class="small mb-3">{{ selected_change.summary }}</p>
+
+      <div class="row g-3 mb-3">
+        <div class="col-md-6">
+          <div class="p-3 bg-white border border-danger-subtle rounded h-100">
+            <div class="small fw-bold text-danger mb-2">OLD VERSION (Before Change)</div>
+            <ul class="small mb-0 ps-3">
+              {% for item in selected_change.old_version %}
+                <li class="mb-1">{{ item }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="p-3 bg-white border border-success-subtle rounded h-100">
+            <div class="small fw-bold text-success mb-2">NEW VERSION (After Change)</div>
+            <ul class="small mb-0 ps-3">
+              {% for item in selected_change.new_version %}
+                <li class="mb-1">{{ item }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="small">
+        <strong>Key Differences:</strong>
+        <ul class="mb-0 ps-3 mt-1">
+          {% for d in selected_change.diff_highlights %}
+            <li>{{ d }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  {% else %}
+    <div class="border rounded p-3 bg-light small">
+      <div class="mb-2"><strong>Change ID:</strong> <code>{{ request.GET.change_id|default:"CHG-2026-101" }}</code> — <strong>PM YASASVI Post-Matric Scholarship 2026</strong></div>
+      <div class="row g-3">
+        <div class="col-md-6">
+          <div class="p-2 bg-white border rounded">
+            <div class="fw-bold text-danger mb-1">OLD VERSION</div>
+            <div>Last date listed as 15-11-2026; general OTR verification note.</div>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="p-2 bg-white border rounded">
+            <div class="fw-bold text-success mb-1">NEW VERSION</div>
+            <div>Last date updated to 30-11-2026; OTR + NPCI DBT bank-seeded account highlighted.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  {% endif %}
+</div>
+
+{% endblock %}
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+      <span class="badge bg-primary mb-1">{{ meta.badge|default:meta.target_group|default:"Citizen Portal" }}</span>
+      <h2 class="mb-0">{{ meta.title|default:meta.target_group|default:"Citizen Portal" }}</h2>
+      <small class="text-muted">Active Indexed Portal &amp; Scheme Overview</small>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <a href="/assistant/" class="btn btn-sm btn-primary">Ask AI Assistant</a>
+      <a href="/requests/" class="btn btn-sm btn-outline-secondary">Generate Request Letter</a>
+      {% if default_info.url and default_info.url != "#" %}
+      <a href="{{ default_info.url }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary">Visit Official Site &#8599;</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-7">
+      {% if monitored_sources %}
+        {% for src in monitored_sources %}
+        <div class="card shadow-sm mb-3">
+          <div class="card-body">
+            <h5 class="card-title mb-1">{{ src.name }}</h5>
+            <div class="text-muted small mb-2">{{ src.url }}</div>
+            <div class="small text-secondary">Target Group: {{ src.target_group }}</div>
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="card shadow-sm mb-3">
+          <div class="card-body text-muted">
+            {{ portal_empty_message|default:"No website added or scanned for this portal yet." }}
+          </div>
+        </div>
+      {% endif %}
+
+      <div class="card shadow-sm mb-3">
+        <div class="card-body">
+          <div class="small text-muted">
+            Department: {{ default_info.department|default:"—" }} |
+            Income Limit: {{ default_info.income_limit|default:"—" }} |
+            Education: {{ default_info.education|default:"—" }}
+          </div>
+        </div>
+      </div>
+
+      <div class="card shadow-sm mb-3">
+        <div class="card-body">
+          <h6 class="card-title">Source Freshness &amp; External Site Update Advisory</h6>
+          <p class="small text-muted mb-1">
+            External government/institutional websites are managed by their own administrators. Snapshots reflect the most recent scan of the monitored URL.
+          </p>
+          <p class="small text-muted mb-0">
+            Re-scan in Admin Website Monitor or use Action Requests &amp; Tracking if an external portal shows outdated information.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="card shadow-sm mb-3">
+        <div class="card-body">
+          <form method="get" class="row g-2 mb-3">
+            <div class="col-12">
+              <label class="form-label small mb-1">Annual Family Income (&#8377;)</label>
+              <input type="number" name="family_income" class="form-control form-control-sm" value="{{ user_data.family_income|default:200000 }}">
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label small mb-1">Land / Beneficiary Type</label>
+              <input type="text" name="education" class="form-control form-control-sm" value="{{ user_data.education|default:"" }}">
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label small mb-1">Scheme / Group Focus</label>
+              <input type="text" name="category" class="form-control form-control-sm" value="{{ user_data.category|default:"" }}">
+            </div>
+            <div class="col-12 mt-2">
+              <button type="submit" class="btn btn-primary btn-sm w-100">Check Eligibility &amp; Details</button>
+            </div>
+          </form>
+
+          {% if elig %}
+            <div class="alert alert-{{ elig.level|default:"info" }} mb-0">
+              <div class="fw-semibold">{{ elig.status }}</div>
+              <div class="small mt-1">{{ elig.impact_note }}</div>
+              {% if elig.disclaimer %}
+              <div class="small text-muted mt-1">{{ elig.disclaimer }}</div>
+              {% endif %}
+            </div>
+          {% else %}
+            <div class="alert alert-secondary mb-0 small">
+              {{ portal_empty_message|default:"No scheme data linked to this portal yet." }}
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card shadow-sm mt-2">
+    <div class="card-body">
+      <h5 class="card-title mb-1">&#128204; Website-Specific Eligibility, Requirements &amp; Procedure</h5>
+      {% if monitored_sources %}
+      <p class="text-muted small mb-3">
+        Extracted from the scanned content of {{ monitored_sources.0.name }}.
+      </p>
+      {% endif %}
+
+      {% if site_important_info %}
+      <div class="mb-3">
+        <h6 class="fw-semibold">Key Highlights from Opened Website</h6>
+        <ul class="small mb-0">
+          {% for info in site_important_info %}
+            <li class="mb-1">{{ info }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+
+      <div class="row g-3">
+        <div class="col-md-6">
+          <h6 class="fw-semibold">Eligibility &amp; Required Documents Mentioned</h6>
+          {% if site_requirements %}
+            <ul class="small mb-0">
+              {% for req in site_requirements %}
+                <li class="mb-1">{{ req }}</li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="small text-muted mb-0">{{ eligibility_fallback }}</p>
+          {% endif %}
+        </div>
+
+        <div class="col-md-6">
+          <h6 class="fw-semibold">Application / Procedure Steps Mentioned</h6>
+          {% if site_procedures %}
+            <ol class="small mb-0">
+              {% for proc in site_procedures %}
+                <li class="mb-1">{{ proc }}</li>
+              {% endfor %}
+            </ol>
+          {% else %}
+            <p class="small text-muted mb-0">{{ procedure_fallback }}</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
