@@ -106,6 +106,17 @@ def home_view(request):
     return render(request, "citizen/home.html", {"portals": portals, "lang": lang, "t": t})
 
 
+def _resolve_apply_url(monitored_sources: list, fallback_url: str = "") -> str:
+    candidate = (fallback_url or "").strip()
+    if not candidate and monitored_sources:
+        candidate = (getattr(monitored_sources[0], "url", "") or "").strip()
+    if not candidate or candidate == "#":
+        return "https://scholarships.gov.in/ApplicationForm/"
+    lowered = candidate.lower()
+    if "scholarships.gov.in" in lowered and "applicationform" not in lowered:
+        return "https://scholarships.gov.in/ApplicationForm/"
+    return candidate
+
 def portal_dashboard_view(request, slug):
     lang = get_lang(request)
     t = TRANSLATIONS[lang]
@@ -147,6 +158,7 @@ def portal_dashboard_view(request, slug):
             "procedure_fallback": _site_state["procedure_fallback"],
             "checklist": checklist,
             "source_freshness": source_freshness,
+            "apply_url": _resolve_apply_url(monitored_sources),
             "lang": lang,
             "t": t,
         },
