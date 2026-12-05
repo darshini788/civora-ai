@@ -25,6 +25,11 @@ Extract any clearly visible fields and return ONLY valid JSON with these exact k
 }
 """
 
+CANDIDATE_MODELS = (
+    "gemini-3.5-flash-lite",
+    "gemini-2.5-flash",
+)
+
 
 def _load_pil_images(uploaded_files):
     images = []
@@ -73,10 +78,23 @@ def extract_profile_data_from_files(uploaded_files, file_labels=None):
 
         client = genai.Client(api_key=api_key)
         contents = [*images, prompt]
-        response = client.models.generate_content(
-            model="gemini-2.5-flash",
-            contents=contents,
-        )
+
+        response = None
+        for model_name in CANDIDATE_MODELS:
+            try:
+                response = client.models.generate_content(
+                    model=model_name,
+                    contents=contents,
+                )
+                break
+            except Exception as model_err:
+                if "404" in str(model_err) or "NOT_FOUND" in str(model_err):
+                    continue
+                raise
+
+        if response is None:
+            return {}
+
         raw_text = (getattr(response, "text", "") or "").strip()
         if not raw_text:
             return {}
@@ -85,7 +103,8 @@ def extract_profile_data_from_files(uploaded_files, file_labels=None):
         parsed = json.loads(cleaned)
         if isinstance(parsed, dict):
             return parsed
-    except Exception:
+    except Exception as exc:
+        print("Photo extraction error:", exc)
         return {}
 
     return {}
