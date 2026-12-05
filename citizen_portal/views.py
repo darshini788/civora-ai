@@ -135,8 +135,8 @@ def _resolve_apply_url(monitored_sources: list, fallback_url: str = "", slug: st
     return PORTAL_DEFAULT_APPLY_URLS.get((slug or "general").lower(), "https://services.india.gov.in/")
 
 DOMAIN_APPLICATION_PATHS = {
-    "ssp.karnataka.gov.in": "https://ssp.postmatric.karnataka.gov.in/signin.aspx",
-    "ssp.postmatric.karnataka.gov.in": "https://ssp.postmatric.karnataka.gov.in/signin.aspx",
+    "ssp.karnataka.gov.in": "https://ssp.postmatric.karnataka.gov.in/",
+    "ssp.postmatric.karnataka.gov.in": "https://ssp.postmatric.karnataka.gov.in/",
     "scholarships.gov.in": "https://scholarships.gov.in/ApplicationForm/",
     "pmkisan.gov.in": "https://pmkisan.gov.in/RegistrationFormNew.aspx",
     "udyamregistration.gov.in": "https://udyamregistration.gov.in/Government-India/Ministry-MSME-registration.htm",

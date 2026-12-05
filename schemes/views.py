@@ -116,8 +116,8 @@ def portal_home_view(request):
 
 
 DOMAIN_APPLICATION_PATHS = {
-    "ssp.karnataka.gov.in": "https://ssp.postmatric.karnataka.gov.in/signin.aspx",
-    "ssp.postmatric.karnataka.gov.in": "https://ssp.postmatric.karnataka.gov.in/signin.aspx",
+    "ssp.karnataka.gov.in": "https://ssp.postmatric.karnataka.gov.in/",
+    "ssp.postmatric.karnataka.gov.in": "https://ssp.postmatric.karnataka.gov.in/",
     "scholarships.gov.in": "https://scholarships.gov.in/ApplicationForm/",
     "pmkisan.gov.in": "https://pmkisan.gov.in/RegistrationFormNew.aspx",
     "udyamregistration.gov.in": "https://udyamregistration.gov.in/Government-India/Ministry-MSME-registration.htm",
