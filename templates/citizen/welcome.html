@@ -3,127 +3,262 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Civora AI — Citizen Portal &amp; Document Vault</title>
+    <title>Civora AI — Citizen Vault &amp; Scheme Navigator</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
     <style>
+      :root {
+        --paper: #faf7f2;
+        --paper-card: #ffffff;
+        --ink: #132a24;
+        --muted: #556862;
+        --terracotta: #d95d39;
+        --terracotta-dark: #b84928;
+        --forest: #1f7a6e;
+        --line: #e4ddd2;
+      }
+
       body {
         min-height: 100vh;
-        background: radial-gradient(circle at top right, #e0edff 0%, #f4f7fb 48%, #eef2f7 100%);
+        background-color: var(--paper);
+        background-image:
+          radial-gradient(circle at 92% 14%, rgba(217, 93, 57, 0.11) 0%, transparent 34%),
+          radial-gradient(circle at 8% 88%, rgba(31, 122, 110, 0.10) 0%, transparent 36%);
+        color: var(--ink);
+        font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
         display: flex;
         flex-direction: column;
       }
-      .hero-card {
-        border: 0;
-        border-radius: 1.25rem;
-        background: rgba(255, 255, 255, 0.94);
-        box-shadow: 0 20px 50px rgba(15, 39, 71, 0.10);
+
+      .display-serif {
+        font-family: "Fraunces", Georgia, serif;
+        letter-spacing: -0.025em;
+        line-height: 1.08;
+        color: var(--ink);
       }
-      .brand-pill {
+
+      .topbar {
+        border-bottom: 1px solid var(--line);
+        background: rgba(250, 247, 242, 0.88);
+        backdrop-filter: blur(10px);
+      }
+
+      .brand-badge {
+        width: 34px;
+        height: 34px;
+        border-radius: 9px;
+        background: var(--terracotta);
+        color: #fff;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+      }
+
+      .eyebrow-tag {
         display: inline-flex;
         align-items: center;
         gap: 0.45rem;
-        background: #e8f1ff;
-        color: #16498a;
-        font-weight: 600;
-        font-size: 0.85rem;
-        padding: 0.4rem 0.9rem;
-        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--forest);
+        background: rgba(31, 122, 110, 0.10);
+        border: 1px solid rgba(31, 122, 110, 0.22);
+        padding: 0.35rem 0.8rem;
+        border-radius: 6px;
       }
-      .hero-title {
-        font-weight: 800;
-        letter-spacing: -0.02em;
-        color: #0f2747;
-      }
-      .feature-tile {
-        background: #f8fafd;
-        border: 1px solid #e3ebf6;
-        border-radius: 0.9rem;
-        padding: 1rem 1.1rem;
-        height: 100%;
-      }
-      .btn-hero-primary {
-        background: linear-gradient(135deg, #16498a 0%, #0d6efd 100%);
+
+      .btn-terracotta {
+        background: var(--terracotta);
+        color: #fff;
         border: none;
-        padding: 0.78rem 1.75rem;
         font-weight: 600;
-        border-radius: 0.75rem;
+        padding: 0.82rem 1.65rem;
+        border-radius: 10px;
+        transition: background 0.15s ease, transform 0.15s ease;
       }
-      .btn-hero-secondary {
-        padding: 0.78rem 1.5rem;
+
+      .btn-terracotta:hover {
+        background: var(--terracotta-dark);
+        color: #fff;
+        transform: translateY(-1px);
+      }
+
+      .btn-forest-outline {
+        background: transparent;
+        color: var(--ink);
+        border: 1.5px solid var(--ink);
         font-weight: 600;
-        border-radius: 0.75rem;
+        padding: 0.8rem 1.45rem;
+        border-radius: 10px;
+        transition: all 0.15s ease;
+      }
+
+      .btn-forest-outline:hover {
+        background: var(--ink);
+        color: #fff;
+      }
+
+      .btn-soft-register {
+        background: #efe9de;
+        color: var(--ink);
+        border: 1px solid #d9cfbe;
+        font-weight: 600;
+        padding: 0.8rem 1.45rem;
+        border-radius: 10px;
+        transition: all 0.15s ease;
+      }
+
+      .btn-soft-register:hover {
+        background: #e3dac9;
+        color: var(--ink);
+      }
+
+      .stagger-card {
+        background: var(--paper-card);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 1.2rem 1.35rem;
+        box-shadow: 0 10px 28px rgba(19, 42, 36, 0.05);
+      }
+
+      .stagger-offset {
+        margin-left: 1.25rem;
+      }
+
+      @media (max-width: 767.98px) {
+        .stagger-offset {
+          margin-left: 0;
+        }
+      }
+
+      .icon-box {
+        width: 38px;
+        height: 38px;
+        border-radius: 10px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.05rem;
+        flex-shrink: 0;
+      }
+
+      .role-chip {
+        display: inline-block;
+        padding: 0.32rem 0.75rem;
+        border-radius: 999px;
+        background: #fff;
+        border: 1px solid var(--line);
+        color: var(--ink);
+        font-size: 0.82rem;
+        font-weight: 500;
+        text-decoration: none;
+      }
+
+      .role-chip:hover {
+        border-color: var(--terracotta);
+        color: var(--terracotta);
+      }
+
+      .metric-strip {
+        border-top: 1px solid var(--line);
+        padding-top: 1.15rem;
+        margin-top: 1.5rem;
       }
     </style>
   </head>
   <body>
-    <nav class="navbar navbar-expand-lg bg-transparent py-3">
-      <div class="container">
-        <a class="navbar-brand fw-bold fs-4 text-dark" href="/">
-          <span class="text-primary">&#9670;</span> Civora AI
+    <header class="topbar py-3">
+      <div class="container d-flex justify-content-between align-items-center">
+        <a href="/" class="text-decoration-none d-flex align-items-center gap-2">
+          <span class="brand-badge">C</span>
+          <span class="fw-bold fs-5" style="color: var(--ink);">Civora AI</span>
         </a>
-        <div class="d-flex gap-2">
-          <a href="/accounts/login/" class="btn btn-outline-primary btn-sm px-3">Log In</a>
-          <a href="/accounts/register/" class="btn btn-primary btn-sm px-3">Register</a>
+        <div class="d-flex align-items-center gap-2">
+          <a href="/accounts/login/" class="btn btn-sm btn-outline-dark px-3 rounded-3">Log In</a>
+          <a href="/accounts/register/" class="btn btn-sm text-white px-3 rounded-3" style="background: var(--terracotta);">Register</a>
         </div>
       </div>
-    </nav>
+    </header>
 
-    <main class="container my-auto py-4">
-      <div class="row justify-content-center">
-        <div class="col-lg-10 col-xl-9">
-          <div class="card hero-card p-4 p-md-5">
-            <div class="text-center mb-4">
-              <div class="brand-pill mb-3">
-                &#128737;&#65039; AI-Assisted Public Services &amp; Citizen Vault
-              </div>
-              <h1 class="display-5 hero-title mb-3">
-                Discover Schemes, Verify Eligibility &amp; Apply Faster with Civora AI
-              </h1>
-              <p class="lead text-secondary mx-auto mb-4" style="max-width: 650px;">
-                Store your citizen profile and named documents in one place, auto-extract details from uploaded photos, track official scheme updates, and launch direct government applications.
-              </p>
+    <main class="container my-auto py-5">
+      <div class="row align-items-center g-5">
+        <!-- Left Asymmetric Editorial Column -->
+        <div class="col-lg-6">
+          <div class="eyebrow-tag mb-3">Citizen Vault &amp; Portal Guide</div>
 
-              <div class="d-flex flex-wrap justify-content-center gap-3 mb-2">
-                <a href="/?start=1" class="btn btn-primary btn-lg btn-hero-primary shadow-sm">
-                  Get Started &#8594;
-                </a>
-                <a href="/accounts/login/" class="btn btn-outline-primary btn-lg btn-hero-secondary">
-                  Log In
-                </a>
-                <a href="/accounts/register/" class="btn btn-dark btn-lg btn-hero-secondary">
-                  Register
-                </a>
-              </div>
-              <div class="small text-muted mt-2">
-                Explore portals immediately with <strong>Get Started</strong>, or sign in to use your saved Citizen Vault.
+          <h1 class="display-4 display-serif mb-3">
+            Your documents, eligibility &amp; scheme portals—organized in one place.
+          </h1>
+
+          <p class="fs-6 mb-4" style="color: var(--muted); max-width: 540px; line-height: 1.7;">
+            Keep labeled document photos in your Citizen Vault, extract profile details automatically, review portal updates, and open direct government application pages without guesswork.
+          </p>
+
+          <div class="d-flex flex-wrap gap-2.5 mb-4">
+            <a href="/?start=1" class="btn btn-terracotta">Get Started &#8594;</a>
+            <a href="/accounts/login/" class="btn btn-forest-outline">Log In</a>
+            <a href="/accounts/register/" class="btn btn-soft-register">Register</a>
+          </div>
+
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <span class="small fw-semibold" style="color: var(--muted);">Portals:</span>
+            <a href="/portal/student/" class="role-chip">Student</a>
+            <a href="/portal/farmer/" class="role-chip">Farmer</a>
+            <a href="/portal/pensioner/" class="role-chip">Pensioner</a>
+            <a href="/portal/msme/" class="role-chip">MSME</a>
+            <a href="/portal/general/" class="role-chip">General</a>
+          </div>
+
+          <div class="row g-3 metric-strip text-start">
+            <div class="col-4">
+              <div class="fw-bold fs-5" style="color: var(--ink);">{{ monitored_count|default:"5" }}</div>
+              <div class="small" style="color: var(--muted);">Monitored Portals</div>
+            </div>
+            <div class="col-4">
+              <div class="fw-bold fs-5" style="color: var(--forest);">Up to 15</div>
+              <div class="small" style="color: var(--muted);">Vault Photos</div>
+            </div>
+            <div class="col-4">
+              <div class="fw-bold fs-5" style="color: var(--terracotta);">{{ alert_count|default:"Live" }}</div>
+              <div class="small" style="color: var(--muted);">Scheme Alerts</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Staggered Feature Stack -->
+        <div class="col-lg-6">
+          <div class="d-flex flex-column gap-3">
+            <div class="stagger-card d-flex align-items-start gap-3">
+              <div class="icon-box" style="background: rgba(217, 93, 57, 0.12); color: var(--terracotta);">&#128247;</div>
+              <div>
+                <div class="fw-bold" style="color: var(--ink);">Named Photo Vault &amp; Auto-Fill</div>
+                <div class="small" style="color: var(--muted);">
+                  Upload labeled photos and extract profile details automatically so you don't re-type the same info every time.
+                </div>
               </div>
             </div>
 
-            <hr class="my-4 opacity-10" />
+            <div class="stagger-card stagger-offset d-flex align-items-start gap-3">
+              <div class="icon-box" style="background: rgba(31, 122, 110, 0.12); color: var(--forest);">&#10003;</div>
+              <div>
+                <div class="fw-bold" style="color: var(--ink);">Role-Based Eligibility Checks</div>
+                <div class="small" style="color: var(--muted);">
+                  Switch between Student, Farmer, Pensioner, MSME, and General views tailored to your profile and income.
+                </div>
+              </div>
+            </div>
 
-            <div class="row g-3 text-start">
-              <div class="col-md-4">
-                <div class="feature-tile">
-                  <div class="fw-bold text-dark mb-1">&#128194; Named Photo Vault</div>
-                  <div class="small text-muted">
-                    Upload up to 15 labeled documents and auto-extract profile details using AI vision.
-                  </div>
-                </div>
-              </div>
-              <div class="col-md-4">
-                <div class="feature-tile">
-                  <div class="fw-bold text-dark mb-1">&#127891; Role-Based Portals</div>
-                  <div class="small text-muted">
-                    Dedicated portals for Students, Farmers, Pensioners, MSMEs, and General Citizens.
-                  </div>
-                </div>
-              </div>
-              <div class="col-md-4">
-                <div class="feature-tile">
-                  <div class="fw-bold text-dark mb-1">&#128279; Direct Official Links</div>
-                  <div class="small text-muted">
-                    Jump straight to each monitored website's official application portal with live alerts.
-                  </div>
+            <div class="stagger-card d-flex align-items-start gap-3">
+              <div class="icon-box" style="background: rgba(19, 42, 36, 0.08); color: var(--ink);">&#8599;</div>
+              <div>
+                <div class="fw-bold" style="color: var(--ink);">Direct Portal Links &amp; Change Tracking</div>
+                <div class="small" style="color: var(--muted);">
+                  See previous vs. changed scheme notices and jump straight to each official application portal.
                 </div>
               </div>
             </div>
@@ -132,8 +267,11 @@
       </div>
     </main>
 
-    <footer class="text-center text-muted small py-3">
-      Civora AI &bull; Citizen Scheme Intelligence &amp; Application Assistant
+    <footer class="py-3 border-top" style="border-color: var(--line) !important;">
+      <div class="container d-flex flex-wrap justify-content-between align-items-center small" style="color: var(--muted);">
+        <span>Civora AI</span>
+        <span>Citizen Profile Vault &amp; Official Scheme Portal</span>
+      </div>
     </footer>
   </body>
 </html>
