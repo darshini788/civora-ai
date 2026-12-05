@@ -337,7 +337,30 @@ def _intent_grounded_answer(question: str, schemes: list, snap_rows: list, lang:
         elif matched_scheme:
             lines.append(f"3. Recorded Criteria: Income limit: {max_inc} | Eligibility note: {edu_req} | Deadline: {deadline_str}")
         else:
-            lines.append("3. Indexed Details: No matching lines extracted yet; re-scan the website in Admin Website Monitor if needed.")
+            fallback_bits = []
+            try:
+                from government_sources.models import GovernmentSource, DemoGovNotice
+                src_obj = GovernmentSource.objects.filter(pk=int(str(source_id))).first() if source_id and str(source_id).isdigit() else None
+                if not src_obj and primary_name:
+                    src_obj = GovernmentSource.objects.filter(name__iexact=primary_name).first()
+                if src_obj:
+                    snap = src_obj.snapshots.filter(is_published=True).order_by("-captured_at").first()
+                    if snap and snap.extracted_text:
+                        cleaned_snap = " ".join(str(snap.extracted_text).split())[:360]
+                        fallback_bits.append(f"Latest Scanned Content: {cleaned_snap}")
+                notice = DemoGovNotice.objects.order_by("-updated_at").first()
+                if notice and ("yasasvi" in (primary_name or "").lower() or "scholarship" in (primary_name or "").lower() or (src_obj and (src_obj.target_group or "").lower() == "student")):
+                    fallback_bits.append(
+                        f"Scheme Notice ({notice.scheme_title}): Income limit ₹{notice.income_limit:,}, "
+                        f"Required documents: {notice.required_documents}, Deadline: {notice.deadline_text}, "
+                        f"Education: {notice.allowed_education}. {notice.extra_note}"
+                    )
+            except Exception:
+                pass
+            if fallback_bits:
+                lines.append("3. Indexed Details: " + " | ".join(fallback_bits))
+            else:
+                lines.append(f"3. Indexed Details: Official portal for {primary_name} ({primary_url or 'check official portal'}).")
         if doc_matches:
             lines.append("4. Documents Mentioned on Source:")
             lines.extend(f"   • {m}" for m in doc_matches[:2])
