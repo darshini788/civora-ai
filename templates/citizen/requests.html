@@ -6,7 +6,7 @@
       <h1 class="h5 mb-2">Direct Application &amp; Auto-Vault Submission</h1>
       <p class="small text-muted">
         {% if profile %}
-          Auto-filled from your saved profile vault (<strong>{{ profile.full_name|default:request.user.username }}</strong>). Upload extra photos anytime to auto-fill missing fields, or click <strong>Submit Application Now</strong> immediately.
+          Auto-filled from your saved profile vault (<strong>{{ profile.full_name|default:request.user.username }}</strong>). Upload up to 15 extra photos anytime to auto-fill missing fields, or click <strong>Submit Application Now</strong> immediately.
         {% else %}
           Register or sign in to auto-fetch your profile details, photos, documents, and fingerprint scan automatically.
         {% endif %}
@@ -102,7 +102,7 @@
         </div>
 
         <div class="col-12 border-top pt-2 mt-1">
-          <div class="small fw-semibold mb-1">Auto-Fetched Vault Files &amp; Extra Photos</div>
+          <div class="small fw-semibold mb-1">Auto-Fetched Vault Files &amp; Extra Photos (Up to 15)</div>
         </div>
 
         <div class="col-md-6">
@@ -138,8 +138,8 @@
         </div>
 
         <div class="col-12">
-          <label class="form-label small mb-1">Additional Photos / Certificates (Multiple Allowed)</label>
-          <input type="file" name="extra_photos" accept="image/*,.pdf" multiple class="form-control form-control-sm" />
+          <label class="form-label small mb-1">Additional Photos / Certificates (Up to 15 Files)</label>
+          <input type="file" name="extra_photos" accept="image/*,.pdf" multiple data-max-files="15" class="form-control form-control-sm" />
         </div>
 
         <div class="col-12 mt-3 d-grid gap-2">
@@ -276,5 +276,16 @@ function copyDraft(elId) {
     alert("Request letter copied to clipboard. Paste it into the official portal form.");
   });
 }
+document.querySelectorAll('input[type="file"][data-max-files]').forEach((input) => {
+  input.addEventListener('change', () => {
+    const max = parseInt(input.dataset.maxFiles, 10) || 15;
+    if (input.files.length > max) {
+      alert(`You can upload up to ${max} additional photos at a time. Only the first ${max} will be kept.`);
+      const dt = new DataTransfer();
+      Array.from(input.files).slice(0, max).forEach((file) => dt.items.add(file));
+      input.files = dt.files;
+    }
+  });
+});
 </script>
 {% endblock %}

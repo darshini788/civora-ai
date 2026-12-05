@@ -6,6 +6,8 @@ from django.shortcuts import redirect, render
 from .models import CitizenProfile, CitizenVaultPhoto
 from .photo_extractor import extract_profile_data_from_files, fill_missing_fields_from_extracted
 
+MAX_EXTRA_PHOTOS = 15
+
 PROFILE_AUTO_FIELDS = [
     "full_name",
     "email",
@@ -50,12 +52,14 @@ def _save_profile_from_request(profile, request, fallback_username=""):
             setattr(profile, key, f)
             all_files.append(f)
 
-    extra_files = request.FILES.getlist("extra_photos")
+    raw_extra = request.FILES.getlist("extra_photos")
+    extra_files = raw_extra[:MAX_EXTRA_PHOTOS]
+    dropped_count = max(0, len(raw_extra) - MAX_EXTRA_PHOTOS)
+
     for ef in extra_files:
         CitizenVaultPhoto.objects.create(profile=profile, file=ef, label=ef.name)
         all_files.append(ef)
 
-    # Inspect uploaded photos and auto-fill any fields that were left blank
     extracted = extract_profile_data_from_files(all_files)
     filled_fields = fill_missing_fields_from_extracted(profile, extracted, PROFILE_AUTO_FIELDS)
 
@@ -63,7 +67,7 @@ def _save_profile_from_request(profile, request, fallback_username=""):
         profile.full_name = fallback_username
 
     profile.save()
-    return filled_fields
+    return filled_fields, len(extra_files), dropped_count
 
 
 def login_view(request):
@@ -94,12 +98,17 @@ def register_view(request):
 
         user = User.objects.create_user(username=username, email=email, password=password)
         profile, _ = CitizenProfile.objects.get_or_create(user=user)
-        filled_fields = _save_profile_from_request(profile, request, fallback_username=username)
+        filled_fields, saved_extra, dropped = _save_profile_from_request(profile, request, fallback_username=username)
 
         if profile.email and not user.email:
             user.email = profile.email
             user.save(update_fields=["email"])
 
+        if dropped:
+            messages.warning(
+                request,
+                f"Maximum {MAX_EXTRA_PHOTOS} additional photos allowed per upload; saved {saved_extra} and skipped {dropped}.",
+            )
         if filled_fields:
             messages.info(request, f"Auto-filled from uploaded photos: {', '.join(filled_fields)}.")
 
@@ -113,10 +122,17 @@ def register_view(request):
 def profile_view(request):
     profile, _ = CitizenProfile.objects.get_or_create(user=request.user)
     if request.method == "POST":
-        filled_fields = _save_profile_from_request(profile, request, fallback_username=request.user.username)
+        filled_fields, saved_extra, dropped = _save_profile_from_request(
+            profile, request, fallback_username=request.user.username
+        )
         if profile.email and request.user.email != profile.email:
             request.user.email = profile.email
             request.user.save(update_fields=["email"])
+        if dropped:
+            messages.warning(
+                request,
+                f"Maximum {MAX_EXTRA_PHOTOS} additional photos allowed per upload; saved {saved_extra} and skipped {dropped}.",
+            )
         if filled_fields:
             messages.success(
                 request,

@@ -7,6 +7,8 @@ from accounts.photo_extractor import extract_profile_data_from_files, fill_missi
 from .models import CitizenRequest
 from .request_generator import build_formal_request
 
+MAX_EXTRA_PHOTOS = 15
+
 REQUEST_AUTO_FIELDS = [
     "citizen_name",
     "citizen_email",
@@ -169,7 +171,10 @@ def requests_view(request):
             doc_src = _attach_or_fetch(obj, profile, request, "id_document_photo", "id_document_photo", "id_document_photo")
             fp_src = _attach_or_fetch(obj, profile, request, "fingerprint_scan", "fingerprint_scan", "fingerprint_scan")
 
-            extra_files = request.FILES.getlist("extra_photos")
+            raw_extra = request.FILES.getlist("extra_photos")
+            extra_files = raw_extra[:MAX_EXTRA_PHOTOS]
+            dropped_count = max(0, len(raw_extra) - MAX_EXTRA_PHOTOS)
+
             uploaded_collection = [
                 f for f in (
                     request.FILES.get("photo"),
@@ -184,7 +189,6 @@ def requests_view(request):
                 for ef in extra_files:
                     CitizenVaultPhoto.objects.create(profile=profile, file=ef, label=ef.name)
 
-            # Inspect any newly uploaded photos/documents to fill missing fields on obj & profile
             extracted = extract_profile_data_from_files(uploaded_collection)
             if extracted:
                 mapped_extracted = dict(extracted)
@@ -205,9 +209,15 @@ def requests_view(request):
 
             obj.save()
 
+            if dropped_count:
+                messages.warning(
+                    request,
+                    f"Maximum {MAX_EXTRA_PHOTOS} additional photos allowed per upload; used {len(extra_files)} and skipped {dropped_count}.",
+                )
+
             vault_summary = (
                 f"Photo: {photo_src}, Signature: {sig_src}, "
-                f"Document: {doc_src}, Fingerprint: {fp_src}, Extra Photos: {len(extra_files)}"
+                f"Document: {doc_src}, Fingerprint: {fp_src}, Extra Photos: {len(extra_files)}/{MAX_EXTRA_PHOTOS}"
             )
             if is_direct:
                 obj.log_event(

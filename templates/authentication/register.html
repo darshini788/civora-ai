@@ -22,7 +22,7 @@
 <body>
   <div class="card">
     <h2>Register Citizen Account</h2>
-    <p class="sub">Upload as many photos/documents as you want—any fields you leave blank will be automatically extracted from your photos and saved to your vault.</p>
+    <p class="sub">Upload up to 15 additional photos/documents—any fields you leave blank will be automatically extracted from your photos and saved to your vault.</p>
 
     {% if messages %}
       {% for message in messages %}
@@ -107,7 +107,7 @@
         </div>
       </div>
 
-      <div class="section">Photos, Documents, Fingerprint &amp; Unlimited Extra Photos</div>
+      <div class="section">Photos, Documents, Fingerprint &amp; Up to 15 Extra Photos</div>
       <div class="grid">
         <div>
           <label for="photo">Applicant Photo</label>
@@ -126,14 +126,27 @@
           <input id="fingerprint_scan" type="file" name="fingerprint_scan" accept="image/*">
         </div>
         <div class="full">
-          <label for="extra_photos">Additional Photos / Certificates / IDs (Select Multiple)</label>
-          <input id="extra_photos" type="file" name="extra_photos" accept="image/*,.pdf" multiple>
-          <div class="hint">Select as many photos as you want—the app inspects them and auto-fills missing profile fields.</div>
+          <label for="extra_photos">Additional Photos / Certificates / IDs (Up to 15 Files)</label>
+          <input id="extra_photos" type="file" name="extra_photos" accept="image/*,.pdf" multiple data-max-files="15">
+          <div class="hint">Select up to 15 photos—the app inspects them and auto-fills missing profile fields.</div>
         </div>
       </div>
 
       <button type="submit">Create Account &amp; Auto-Fill from Photos</button>
     </form>
   </div>
+  <script>
+    document.querySelectorAll('input[type="file"][data-max-files]').forEach((input) => {
+      input.addEventListener('change', () => {
+        const max = parseInt(input.dataset.maxFiles, 10) || 15;
+        if (input.files.length > max) {
+          alert(`You can upload up to ${max} additional photos at a time. Only the first ${max} will be kept.`);
+          const dt = new DataTransfer();
+          Array.from(input.files).slice(0, max).forEach((file) => dt.items.add(file));
+          input.files = dt.files;
+        }
+      });
+    });
+  </script>
 </body>
 </html>
