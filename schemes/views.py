@@ -93,6 +93,15 @@ def _extract_portal_text(portal_type):
         return None, f"Error: {str(e)}", f"Error: {str(e)}"
 
 def portal_home_view(request):
+    if not request.user.is_authenticated and request.GET.get("start") != "1":
+        return render(
+            request,
+            "citizen/welcome.html",
+            {
+                "monitored_count": GovernmentSource.objects.count(),
+                "alert_count": CitizenAlert.objects.count(),
+            },
+        )
     portals = list(PORTAL_META.values())
     return render(
         request,

@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Civora AI — Citizen Portal &amp; Document Vault</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <style>
+      body {
+        min-height: 100vh;
+        background: radial-gradient(circle at top right, #e0edff 0%, #f4f7fb 48%, #eef2f7 100%);
+        display: flex;
+        flex-direction: column;
+      }
+      .hero-card {
+        border: 0;
+        border-radius: 1.25rem;
+        background: rgba(255, 255, 255, 0.94);
+        box-shadow: 0 20px 50px rgba(15, 39, 71, 0.10);
+      }
+      .brand-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        background: #e8f1ff;
+        color: #16498a;
+        font-weight: 600;
+        font-size: 0.85rem;
+        padding: 0.4rem 0.9rem;
+        border-radius: 999px;
+      }
+      .hero-title {
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        color: #0f2747;
+      }
+      .feature-tile {
+        background: #f8fafd;
+        border: 1px solid #e3ebf6;
+        border-radius: 0.9rem;
+        padding: 1rem 1.1rem;
+        height: 100%;
+      }
+      .btn-hero-primary {
+        background: linear-gradient(135deg, #16498a 0%, #0d6efd 100%);
+        border: none;
+        padding: 0.78rem 1.75rem;
+        font-weight: 600;
+        border-radius: 0.75rem;
+      }
+      .btn-hero-secondary {
+        padding: 0.78rem 1.5rem;
+        font-weight: 600;
+        border-radius: 0.75rem;
+      }
+    </style>
+  </head>
+  <body>
+    <nav class="navbar navbar-expand-lg bg-transparent py-3">
+      <div class="container">
+        <a class="navbar-brand fw-bold fs-4 text-dark" href="/">
+          <span class="text-primary">&#9670;</span> Civora AI
+        </a>
+        <div class="d-flex gap-2">
+          <a href="/accounts/login/" class="btn btn-outline-primary btn-sm px-3">Log In</a>
+          <a href="/accounts/register/" class="btn btn-primary btn-sm px-3">Register</a>
+        </div>
+      </div>
+    </nav>
+
+    <main class="container my-auto py-4">
+      <div class="row justify-content-center">
+        <div class="col-lg-10 col-xl-9">
+          <div class="card hero-card p-4 p-md-5">
+            <div class="text-center mb-4">
+              <div class="brand-pill mb-3">
+                &#128737;&#65039; AI-Assisted Public Services &amp; Citizen Vault
+              </div>
+              <h1 class="display-5 hero-title mb-3">
+                Discover Schemes, Verify Eligibility &amp; Apply Faster with Civora AI
+              </h1>
+              <p class="lead text-secondary mx-auto mb-4" style="max-width: 650px;">
+                Store your citizen profile and named documents in one place, auto-extract details from uploaded photos, track official scheme updates, and launch direct government applications.
+              </p>
+
+              <div class="d-flex flex-wrap justify-content-center gap-3 mb-2">
+                <a href="/?start=1" class="btn btn-primary btn-lg btn-hero-primary shadow-sm">
+                  Get Started &#8594;
+                </a>
+                <a href="/accounts/login/" class="btn btn-outline-primary btn-lg btn-hero-secondary">
+                  Log In
+                </a>
+                <a href="/accounts/register/" class="btn btn-dark btn-lg btn-hero-secondary">
+                  Register
+                </a>
+              </div>
+              <div class="small text-muted mt-2">
+                Explore portals immediately with <strong>Get Started</strong>, or sign in to use your saved Citizen Vault.
+              </div>
+            </div>
+
+            <hr class="my-4 opacity-10" />
+
+            <div class="row g-3 text-start">
+              <div class="col-md-4">
+                <div class="feature-tile">
+                  <div class="fw-bold text-dark mb-1">&#128194; Named Photo Vault</div>
+                  <div class="small text-muted">
+                    Upload up to 15 labeled documents and auto-extract profile details using AI vision.
+                  </div>
+                </div>
+              </div>
+              <div class="col-md-4">
+                <div class="feature-tile">
+                  <div class="fw-bold text-dark mb-1">&#127891; Role-Based Portals</div>
+                  <div class="small text-muted">
+                    Dedicated portals for Students, Farmers, Pensioners, MSMEs, and General Citizens.
+                  </div>
+                </div>
+              </div>
+              <div class="col-md-4">
+                <div class="feature-tile">
+                  <div class="fw-bold text-dark mb-1">&#128279; Direct Official Links</div>
+                  <div class="small text-muted">
+                    Jump straight to each monitored website's official application portal with live alerts.
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="text-center text-muted small py-3">
+      Civora AI &bull; Citizen Scheme Intelligence &amp; Application Assistant
+    </footer>
+  </body>
+</html>
